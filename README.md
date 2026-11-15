@@ -5,8 +5,8 @@
 <h1 align="center">Lingo</h1>
 
 <p align="center">
-  <strong>Fullscreen Spotify lyrics on iPhone — with quiet auto-translation.</strong><br/>
-  Nothing else on the screen. Just the line, the meaning, and the cover behind it.
+  <strong>Spotify lyrics on iPhone & Mac — with quiet EN↔RU translation.</strong><br/>
+  Just the line, the meaning, and the cover.
 </p>
 
 <p align="center">
@@ -27,18 +27,18 @@
 Spotify’s built-in lyrics aren’t always there — and they don’t translate.  
 iOS also won’t let third-party apps read Control Center / Now Playing for Spotify.
 
-**Lingo** talks to Spotify through the official **App Remote** SDK, pulls synced lines from [lrclib.net](https://lrclib.net), and shows a soft EN↔RU translation under each line. Album art blurs into the background.
+**Lingo** talks to Spotify (App Remote on iPhone, AppleScript on Mac), pulls synced lines from [lrclib.net](https://lrclib.net), and shows a soft EN↔RU translation under each line.
 
 | You get | You don’t get |
 | --- | --- |
 | Karaoke-timed lyrics | Playlists / search UI |
 | Auto EN↔RU translation (+ fallbacks) | Ads / accounts / clutter |
-| Tap a line to seek in Spotify | Dev banners & debug chrome |
-| Blurred track artwork | Settings clutter |
+| Tap a line to seek (iOS) | Dev banners & debug chrome |
+| Mac lock-screen lyrics card | Web junk |
 
 ---
 
-## Requirements
+## Requirements (iPhone)
 
 - iPhone + Mac with Xcode  
 - [Spotify](https://www.spotify.com/) installed (**Premium** — App Remote)  
@@ -47,7 +47,7 @@ iOS also won’t let third-party apps read Control Center / Now Playing for Spot
 
 ---
 
-## Quick start
+## Quick start (iPhone)
 
 ### 1. Spotify Dashboard
 
@@ -66,29 +66,28 @@ cd lingo
 open ios/LyricNow/LyricNow.xcodeproj
 ```
 
-In Xcode:
-
-1. Wait for SPM package **SpotifyiOS**  
-2. Signing → your Apple ID (Personal Team)  
-3. Plug in iPhone → enable **Developer Mode**  
-4. **Product → Run**
-
-First launch: paste your **Client ID** → Continue.  
-Trust the developer cert once: **Settings → General → VPN & Device Management**.
-
-> Long-press the lyrics screen to reset Client ID.
+In Xcode: wait for **SpotifyiOS**, sign with your Apple ID, run on device.  
+First launch: paste **Client ID**. Trust the developer cert once.
 
 Full walkthrough: [`ios/LyricNow/INSTALL.md`](ios/LyricNow/INSTALL.md)
 
 ---
 
-## IPA / Releases
+## Mac
 
-Prebuilt **`.ipa`** (when published) lives in [Releases](https://github.com/c1osed1/lingo/releases).
+Menu-bar app with a compact lyrics card (under the clock / above the password field on the lock screen).
 
-- Client ID is entered **in the app** — not baked into the binary  
-- Development IPA still needs a Mac/signing for *your* device  
-- Easiest path for most people: **Run from Xcode**
+```bash
+cd macos/Lingo
+./scripts/package-dmg.sh
+open /Applications/Lingo.app
+```
+
+1. **Настроить права…** → Automation → Spotify  
+2. Preview from the menu bar  
+3. Lock-screen overlay is off by default  
+
+Close overlay: `Esc` / **Закрыть** / `⌘⇧L`.
 
 ---
 
@@ -96,45 +95,28 @@ Prebuilt **`.ipa`** (when published) lives in [Releases](https://github.com/c1os
 
 ```text
 lingo/
-├── ios/LyricNow/     # Lingo iPhone — SwiftUI + Spotify App Remote
-├── macos/Lingo/      # Lingo Mac — lock-screen lyrics (SkyLight)
-├── docs/lingo/       # Icon & screenshots
-├── src/              # Optional web lyrics player (local files)
-├── README.md         # English
-└── README.ru.md      # Русский
-```
-
-### Mac (lock screen)
-
-Menu-bar app: Spotify lyrics + translation on the **lock screen** (Atoll-style private SkyLight host).
-
-DMG: [Releases](https://github.com/c1osed1/lingo/releases) → `Lingo-Mac-1.0.dmg`  
-Build: `cd macos/Lingo && ./scripts/package-dmg.sh`
-
-### Optional: web player
-
-Local file player with the same karaoke + translate idea:
-
-```bash
-npm install
-npm run dev   # http://127.0.0.1:3457
+├── ios/LyricNow/   # iPhone
+├── macos/Lingo/    # Mac
+├── docs/lingo/     # Icon & screenshots
+├── README.md
+└── README.ru.md
 ```
 
 ---
 
 ## Features
 
-- Synced lyrics from lrclib, soft EN↔RU under each line  
-- Translation chain: **MyMemory → Google GTX → Lingva**, with on-device disk cache  
-- Tap a synced line → seek Spotify  
-- Edge fade into the cover blur  
+- Synced lyrics from lrclib + soft EN↔RU  
+- Translation chain: **MyMemory → Google GTX → Lingva** + on-device cache  
+- iOS: tap a synced line to seek  
+- Mac: SkyLight lock-screen card (Atoll-style private API)
 
 ## Stack
 
-- **SwiftUI**  
-- [Spotify iOS SDK](https://github.com/spotify/ios-sdk) (App Remote)  
-- [lrclib.net](https://lrclib.net) — synced lyrics  
-- MyMemory / Google GTX / Lingva — translation fallbacks  
+- **SwiftUI** / AppKit  
+- [Spotify iOS SDK](https://github.com/spotify/ios-sdk) (iPhone)  
+- [lrclib.net](https://lrclib.net)  
+- MyMemory / Google GTX / Lingva  
 
 ---
 
@@ -142,4 +124,4 @@ npm run dev   # http://127.0.0.1:3457
 
 Code is [MIT](LICENSE).
 
-Spotify®, cover art, audio, and song lyrics belong to their respective owners and are **not** covered by this license. Use Spotify APIs under the [Developer Terms](https://developer.spotify.com/terms).
+Spotify®, cover art, audio, and song lyrics belong to their respective owners and are **not** covered by this license.

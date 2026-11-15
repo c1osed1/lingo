@@ -9,7 +9,8 @@ final class LyricsController: ObservableObject {
     @Published private(set) var activeIndex = 0
     @Published private(set) var trackLabel = ""
     @Published private(set) var artwork: NSImage?
-    @Published var lockScreenEnabled = true
+    /// Off by default until lock-screen path is verified — preview is the safe test.
+    @Published var lockScreenEnabled = false
     @Published private(set) var previewVisible = false
 
     let spotify = SpotifyController()
@@ -32,10 +33,33 @@ final class LyricsController: ObservableObject {
             }
             .store(in: &bag)
 
+        spotify.$needsAutomation
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.refreshOverlay()
+            }
+            .store(in: &bag)
+
+        spotify.$status
+            .receive(on: RunLoop.main)
+            .sink { [weak self] status in
+                guard let self, self.spotify.track == nil else { return }
+                self.trackLabel = status
+                self.refreshOverlay()
+            }
+            .store(in: &bag)
+
         lockMonitor.$isLocked
             .receive(on: RunLoop.main)
             .sink { [weak self] locked in
                 self?.handleLock(locked)
+            }
+            .store(in: &bag)
+
+        NotificationCenter.default.publisher(for: .lingoForceHideOverlay)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.previewVisible = false
             }
             .store(in: &bag)
 
@@ -46,14 +70,16 @@ final class LyricsController: ObservableObject {
 
     func togglePreview() {
         if previewVisible {
-            previewVisible = false
-            if !lockMonitor.isLocked {
-                LockScreenWindowManager.shared.hide()
-            }
+            hidePreview()
         } else {
             previewVisible = true
-            presentOverlay(preview: true)
+            presentPreview()
         }
+    }
+
+    func hidePreview() {
+        previewVisible = false
+        LockScreenWindowManager.shared.hidePreview()
     }
 
     private func handle(track: TrackMatch?) {
@@ -146,47 +172,55 @@ final class LyricsController: ObservableObject {
                 if let image = NSImage(data: data) {
                     await MainActor.run { self.artwork = image }
                 }
-            } catch {
-                // keep previous art
-            }
+            } catch {}
         }
     }
 
     private func handleLock(_ locked: Bool) {
         guard lockScreenEnabled else {
-            if !previewVisible { LockScreenWindowManager.shared.hide() }
+            LockScreenWindowManager.shared.hideLock()
             return
         }
         if locked {
-            presentOverlay(preview: false)
-        } else if !previewVisible {
-            LockScreenWindowManager.shared.hide()
+            presentLock()
+        } else {
+            LockScreenWindowManager.shared.hideLock()
         }
     }
 
-    private func presentOverlay(preview: Bool) {
-        let view = LyricsOverlayView(
+    private func overlayView(isPreview: Bool) -> LyricsOverlayView {
+        LyricsOverlayView(
             lines: lines,
             activeIndex: activeIndex,
             phase: phase,
             trackLabel: trackLabel,
-            artwork: artwork
+            artwork: artwork,
+            needsAutomation: spotify.needsAutomation,
+            isPreview: isPreview,
+            onClose: isPreview ? { [weak self] in self?.hidePreview() } : nil,
+            onGrantAutomation: { [weak self] in
+                self?.spotify.requestAutomationAccess()
+            },
+            onOpenSettings: {
+                Permissions.openAutomationSettings()
+            }
         )
-        LockScreenWindowManager.shared.show(rootView: view, preview: preview)
+    }
+
+    private func presentPreview() {
+        LockScreenWindowManager.shared.showPreview(rootView: overlayView(isPreview: true))
+    }
+
+    private func presentLock() {
+        LockScreenWindowManager.shared.showLock(rootView: overlayView(isPreview: false))
     }
 
     private func refreshOverlay() {
-        guard lockMonitor.isLocked || previewVisible else { return }
-        let view = LyricsOverlayView(
-            lines: lines,
-            activeIndex: activeIndex,
-            phase: phase,
-            trackLabel: trackLabel,
-            artwork: artwork
-        )
-        LockScreenWindowManager.shared.update(rootView: view)
-        if previewVisible || lockMonitor.isLocked {
-            LockScreenWindowManager.shared.show(rootView: view, preview: previewVisible && !lockMonitor.isLocked)
+        if previewVisible {
+            LockScreenWindowManager.shared.updatePreview(rootView: overlayView(isPreview: true))
+        }
+        if lockMonitor.isLocked, lockScreenEnabled {
+            LockScreenWindowManager.shared.updateLock(rootView: overlayView(isPreview: false))
         }
     }
 }

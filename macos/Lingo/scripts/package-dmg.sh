@@ -8,6 +8,8 @@ APP="$BUILD/Build/Products/Release/Lingo.app"
 STAGE="$BUILD/dmg-root"
 DMG_DIR="$REPO/release"
 DMG="$DMG_DIR/Lingo-Mac-1.0.dmg"
+IDENTITY="Apple Development: zxckidakoev@icloud.com (9KW4KL9556)"
+TEAM="4X82F68BG9"
 
 cd "$ROOT"
 xcodegen generate
@@ -17,13 +19,26 @@ xcodebuild \
   -configuration Release \
   -derivedDataPath "$BUILD" \
   -destination 'platform=macOS' \
-  DEVELOPMENT_TEAM=4X82F68BG9 \
+  DEVELOPMENT_TEAM="$TEAM" \
   CODE_SIGN_STYLE=Automatic \
+  CODE_SIGN_IDENTITY="Apple Development" \
   build
 
-# Soften Gatekeeper for local testing if automatic signing didn't stick.
-codesign --force --deep --sign - --timestamp=none "$APP" 2>/dev/null || true
+# Keep a STABLE Apple Development signature so Automation/TCC grants stick.
+# Do NOT ad-hoc re-sign (that resets permissions every build).
+codesign --force --deep --options runtime \
+  --sign "$IDENTITY" \
+  --entitlements "$ROOT/Lingo/Lingo.entitlements" \
+  "$APP"
+codesign --verify --verbose=2 "$APP"
 xattr -cr "$APP" || true
+
+# Install to /Applications so TCC remembers this bundle path + team.
+rm -rf /Applications/Lingo.app
+cp -R "$APP" /Applications/Lingo.app
+codesign --verify --verbose=2 /Applications/Lingo.app
+echo "Installed: /Applications/Lingo.app"
+codesign -dv --verbose=2 /Applications/Lingo.app 2>&1 | rg "Authority|TeamIdentifier|Identifier|flags" || true
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE" "$DMG_DIR"

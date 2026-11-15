@@ -35,6 +35,8 @@ release/
 **/*.xcuserstate
 ios/LyricNow/Secrets.xcconfig
 ios/LyricNow/.swiftpm/
+macos/Lingo/build/
+macos/Lingo/*.xcodeproj/xcuserdata/
 
 # debug
 npm-debug.log*
@@ -52,6 +54,3 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 AGENTS.md
-
-macos/Lingo/build/
-macos/Lingo/*.xcodeproj/xcuserdata/

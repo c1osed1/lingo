@@ -2,14 +2,22 @@
 
 Lock-screen Spotify lyrics (Atoll-style SkyLight overlay) + EN↔RU translation.
 
-## Run from DMG
+## Run
 
-1. Open `Lingo-Mac-1.0.dmg` → drag **Lingo** to Applications (or open directly).  
-2. First launch: if Gatekeeper blocks → right-click → **Open**.  
-3. Allow **Automation → Spotify** when prompted.  
-4. Play Spotify → lock Mac **or** menu bar → **Превью на экране**.
+Prefer the **signed** copy in `/Applications` (so Automation rights stick):
 
-Menu bar icon: text-align lines.
+```bash
+cd macos/Lingo && ./scripts/package-dmg.sh
+open /Applications/Lingo.app
+```
+
+1. Menu → **Настроить права…** → Automation → Spotify (+ Accessibility).  
+2. Play Spotify → **Превью на экране**.  
+3. Lock-screen overlay is **off by default**.
+
+**Close overlay:** `Esc`, **Закрыть**, click outside, or `⌘⇧L`.
+
+> Do **not** ad-hoc re-sign the app — that resets TCC. The package script keeps `Apple Development` + team `4X82F68BG9`.
 
 ## Build
 
