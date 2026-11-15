@@ -106,7 +106,7 @@ lingo/
 ## Возможности
 
 - Synced lyrics с lrclib + тихий EN↔RU  
-- Цепочка перевода: **MyMemory → Google GTX → Lingva** + кэш  
+- Перевод: **Yandex / Google batch** (быстро) → MyMemory / Lingva + кэш  
 - iOS: fullscreen karaoke, seek по тапу  
 - Mac: Frosted / Liquid glass, expand, экран не гаснет пока играет  
 

@@ -1,12 +1,13 @@
 import Foundation
 
+/// Fast path: Yandex + Google **batch** (many lines / 1 request). Slow path: per-line fallbacks.
 actor TranslateService {
     private let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 5
-        config.timeoutIntervalForResource = 6
+        config.timeoutIntervalForResource = 7
         config.httpAdditionalHeaders = [
-            "User-Agent": "LingoMac/1.0",
+            "User-Agent": "LingoMac/1.1",
             "Accept": "application/json",
         ]
         return URLSession(configuration: config)
@@ -19,6 +20,7 @@ actor TranslateService {
 
     private let maxEntries = 80_000
     private let maxBytes = 24 * 1024 * 1024
+    private let batchSize = 16
     private let cacheURL: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
@@ -31,7 +33,7 @@ actor TranslateService {
         await translate(lines: lines, direction: direction, onPartial: nil)
     }
 
-    /// Parallel translate; `onPartial` fires as each line lands so UI can fill in live.
+    /// Batch-first translate; `onPartial` fires as chunks / lines land.
     func translate(
         lines: [String],
         direction: TranslateDirection,
@@ -43,40 +45,111 @@ actor TranslateService {
         await ensureLoaded()
         let pair = langPair(direction)
         var result = Array(repeating: "", count: lines.count)
+        var pending: [(index: Int, text: String)] = []
         var wrote = false
 
-        await withTaskGroup(of: (Int, String, Bool).self) { group in
-            let limit = 6
-            var nextIndex = 0
-            var inFlight = 0
-
-            func enqueue() {
-                while inFlight < limit, nextIndex < lines.count {
-                    let index = nextIndex
-                    let line = lines[index]
-                    nextIndex += 1
-                    inFlight += 1
-                    group.addTask {
-                        let (text, fromNetwork) = await self.translateOne(line, pair: pair)
-                        return (index, text, fromNetwork)
-                    }
-                }
-            }
-
-            enqueue()
-            for await (index, text, fromNetwork) in group {
-                if Task.isCancelled { break }
-                result[index] = text
-                if fromNetwork { wrote = true }
-                if let onPartial, !text.isEmpty {
-                    await onPartial(index, text)
-                }
-                inFlight -= 1
-                enqueue()
+        for (index, line) in lines.enumerated() {
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            let key = "\(pair.myMemory)||\(trimmed)"
+            if let cached = cache[key] {
+                result[index] = cached
+                if let onPartial { await onPartial(index, cached) }
+            } else {
+                pending.append((index, trimmed))
             }
         }
 
-        if wrote { scheduleSave() }
+        // 1) Yandex batch (fast for EN↔RU)
+        var still: [(index: Int, text: String)] = []
+        for chunk in pending.chunked(into: batchSize) {
+            if Task.isCancelled { break }
+            if let translated = await yandexBatch(chunk.map(\.text), source: pair.source, target: pair.target),
+               translated.count == chunk.count {
+                for (offset, item) in chunk.enumerated() {
+                    let useful = LangDetect.usefulTranslation(
+                        original: item.text,
+                        translated: translated[offset]
+                    ) ?? ""
+                    guard !useful.isEmpty else {
+                        still.append(item)
+                        continue
+                    }
+                    cache["\(pair.myMemory)||\(item.text)"] = useful
+                    dirty = true
+                    wrote = true
+                    result[item.index] = useful
+                    if let onPartial { await onPartial(item.index, useful) }
+                }
+            } else {
+                still.append(contentsOf: chunk)
+            }
+        }
+
+        // 2) Google GTX batch for leftovers
+        pending = still
+        still = []
+        for chunk in pending.chunked(into: batchSize) {
+            if Task.isCancelled { break }
+            if let translated = await googleGTXBatch(chunk.map(\.text), source: pair.source, target: pair.target),
+               translated.count == chunk.count {
+                for (offset, item) in chunk.enumerated() {
+                    let useful = LangDetect.usefulTranslation(
+                        original: item.text,
+                        translated: translated[offset]
+                    ) ?? ""
+                    guard !useful.isEmpty else {
+                        still.append(item)
+                        continue
+                    }
+                    cache["\(pair.myMemory)||\(item.text)"] = useful
+                    dirty = true
+                    wrote = true
+                    result[item.index] = useful
+                    if let onPartial { await onPartial(item.index, useful) }
+                }
+            } else {
+                still.append(contentsOf: chunk)
+            }
+        }
+
+        // 3) Per-line fallbacks (MyMemory / Lingva / single GTX / single Yandex)
+        if !still.isEmpty {
+            await withTaskGroup(of: (Int, String, Bool).self) { group in
+                let limit = 8
+                var next = 0
+                var inFlight = 0
+
+                func enqueue() {
+                    while inFlight < limit, next < still.count {
+                        let item = still[next]
+                        next += 1
+                        inFlight += 1
+                        group.addTask {
+                            let (text, fromNetwork) = await self.translateOne(item.text, pair: pair)
+                            return (item.index, text, fromNetwork)
+                        }
+                    }
+                }
+
+                enqueue()
+                for await (index, text, fromNetwork) in group {
+                    if Task.isCancelled { break }
+                    result[index] = text
+                    if fromNetwork { wrote = true }
+                    if let onPartial, !text.isEmpty {
+                        await onPartial(index, text)
+                    }
+                    inFlight -= 1
+                    enqueue()
+                }
+            }
+        }
+
+        if wrote {
+            trimIfNeeded()
+            scheduleSave()
+        }
         return result
     }
 
@@ -98,11 +171,11 @@ actor TranslateService {
         if let cached = cache[key] { return (cached, false) }
 
         let q = String(trimmed.prefix(450))
-        // Google GTX often 429s; prefer MyMemory/Lingva first.
         let providers: [() async -> String?] = [
+            { await self.yandexOne(q, source: pair.source, target: pair.target) },
+            { await self.googleGTX(q, source: pair.source, target: pair.target) },
             { await self.myMemory(q, langpair: pair.myMemory) },
             { await self.lingva(q, source: pair.source, target: pair.target) },
-            { await self.googleGTX(q, source: pair.source, target: pair.target) },
         ]
         for provider in providers {
             if Task.isCancelled { return ("", false) }
@@ -111,11 +184,72 @@ actor TranslateService {
             if useful.isEmpty { continue }
             cache[key] = useful
             dirty = true
-            trimIfNeeded()
             return (useful, true)
         }
         return ("", false)
     }
+
+    // MARK: - Batch providers
+
+    /// Unofficial Android endpoint — accepts many `text=` fields, returns `text: [...]`.
+    private func yandexBatch(_ texts: [String], source: String, target: String) async -> [String]? {
+        guard !texts.isEmpty else { return [] }
+        let ucid = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        guard var components = URLComponents(string: "https://translate.yandex.net/api/v1/tr.json/translate") else {
+            return nil
+        }
+        components.queryItems = [
+            URLQueryItem(name: "ucid", value: ucid),
+            URLQueryItem(name: "srv", value: "android"),
+            URLQueryItem(name: "format", value: "text"),
+        ]
+        guard let url = components.url else { return nil }
+
+        var bodyItems = texts.map { URLQueryItem(name: "text", value: String($0.prefix(450))) }
+        bodyItems.append(URLQueryItem(name: "lang", value: "\(source)-\(target)"))
+        var bodyComponents = URLComponents()
+        bodyComponents.queryItems = bodyItems
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.httpBody = bodyComponents.percentEncodedQuery?.data(using: .utf8)
+
+        do {
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                return nil
+            }
+            let decoded = try JSONDecoder().decode(YandexResponse.self, from: data)
+            guard decoded.code == 200 || decoded.code == nil else { return nil }
+            guard let out = decoded.text, out.count == texts.count else { return nil }
+            return out.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        } catch {
+            return nil
+        }
+    }
+
+    private func yandexOne(_ q: String, source: String, target: String) async -> String? {
+        await yandexBatch([q], source: source, target: target)?.first
+    }
+
+    /// Join with newlines — GTX usually returns one segment per line.
+    private func googleGTXBatch(_ texts: [String], source: String, target: String) async -> [String]? {
+        guard !texts.isEmpty else { return [] }
+        let joined = texts.map { String($0.prefix(450)) }.joined(separator: "\n")
+        guard let raw = await googleGTX(joined, source: source, target: target) else { return nil }
+        let parts = raw.components(separatedBy: "\n")
+        if parts.count == texts.count {
+            return parts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        }
+        // Sometimes trailing empty from final newline — tolerate ±1.
+        if parts.count == texts.count + 1, parts.last?.isEmpty == true {
+            return Array(parts.dropLast()).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        }
+        return nil
+    }
+
+    // MARK: - Disk cache
 
     private func ensureLoaded() async {
         guard !loaded else { return }
@@ -160,6 +294,8 @@ actor TranslateService {
         for key in cache.keys.prefix(overflow) { cache.removeValue(forKey: key) }
         dirty = true
     }
+
+    // MARK: - Single-line providers
 
     private func myMemory(_ q: String, langpair: String) async -> String? {
         var components = URLComponents(string: "https://api.mymemory.translated.net/get")!
@@ -239,4 +375,23 @@ private struct MyMemoryResponse: Decodable {
 
 private struct LingvaResponse: Decodable {
     let translation: String?
+}
+
+private struct YandexResponse: Decodable {
+    let code: Int?
+    let text: [String]?
+}
+
+private extension Array {
+    func chunked(into size: Int) -> [[Element]] {
+        guard size > 0, !isEmpty else { return isEmpty ? [] : [self] }
+        var chunks: [[Element]] = []
+        var i = startIndex
+        while i < endIndex {
+            let j = index(i, offsetBy: size, limitedBy: endIndex) ?? endIndex
+            chunks.append(Array(self[i..<j]))
+            i = j
+        }
+        return chunks
+    }
 }

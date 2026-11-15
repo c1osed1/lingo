@@ -108,18 +108,20 @@ final class LyricsViewModel: ObservableObject {
                 phase = .ready
 
                 if dir != .none, !LangDetect.alreadyInTarget(joined, direction: dir) {
-                    let translations = await translateService.translate(
+                    _ = await translateService.translate(
                         lines: next.map(\.text),
                         direction: dir
-                    )
-                    if Task.isCancelled { return }
-                    for i in next.indices {
-                        next[i].translation = LangDetect.usefulTranslation(
-                            original: next[i].text,
-                            translated: translations.indices.contains(i) ? translations[i] : ""
-                        )
+                    ) { [weak self] index, translated in
+                        guard let self else { return }
+                        await MainActor.run {
+                            guard self.lines.indices.contains(index) else { return }
+                            let useful = LangDetect.usefulTranslation(
+                                original: self.lines[index].text,
+                                translated: translated
+                            )
+                            self.lines[index].translation = useful
+                        }
                     }
-                    lines = next
                 }
             } catch {
                 if Task.isCancelled { return }

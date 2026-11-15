@@ -124,7 +124,7 @@ lingo/
 ## Features
 
 - Synced lyrics from lrclib + soft EN↔RU  
-- Translation chain: **MyMemory → Google GTX → Lingva** + on-device cache  
+- Translation: **Yandex / Google batch** (fast) → MyMemory / Lingva fallback + on-device cache  
 - iOS: fullscreen karaoke, tap line to seek  
 - Mac: Frosted / Liquid glass, expand/collapse, display wake while playing  
 
