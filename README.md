@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/lingo/screenshot-lyrics.png" width="260" alt="Lingo screenshot" />
+  <img src="docs/lingo/screenshot-lyrics.png" width="220" alt="Lingo on iPhone" />
 </p>
 
 ---
@@ -54,6 +54,21 @@ iOS also won’t let third-party apps read Control Center / Now Playing for Spot
 ## Mac
 
 Compact glass card on the lock screen (under the clock / above the password field). Tap the cover to expand Apple Music–style. While Spotify is **playing**, the display stays awake; pause or unlock to let it sleep.
+
+<p align="center">
+  <img src="docs/lingo/mac-lock-frosted.jpg" width="720" alt="Lingo Mac — frosted glass on lock screen" />
+</p>
+<p align="center"><sub>Lock screen · Frosted glass</sub></p>
+
+<p align="center">
+  <img src="docs/lingo/mac-lock-liquid.jpg" width="720" alt="Lingo Mac — liquid glass on lock screen" />
+</p>
+<p align="center"><sub>Lock screen · Liquid glass</sub></p>
+
+<p align="center">
+  <img src="docs/lingo/mac-fullscreen.jpg" width="720" alt="Lingo Mac — fullscreen lyrics" />
+</p>
+<p align="center"><sub>Fullscreen expand · cover + scrolling lyrics</sub></p>
 
 **Download:** [Lingo Mac 1.1](https://github.com/c1osed1/lingo/releases/tag/v1.1) → `Lingo-Mac-1.1.dmg`
 
@@ -133,7 +148,7 @@ lingo/
 - **SwiftUI** / AppKit  
 - [Spotify iOS SDK](https://github.com/spotify/ios-sdk) (iPhone)  
 - [lrclib.net](https://lrclib.net)  
-- MyMemory / Google GTX / Lingva  
+- Yandex / Google GTX / MyMemory / Lingva  
 
 ---
 

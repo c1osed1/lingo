@@ -4,6 +4,13 @@ Lock-screen Spotify lyrics (SkyLight overlay) + EN↔RU translation.
 
 **Release:** [v1.1 — Lingo-Mac-1.1.dmg](https://github.com/c1osed1/lingo/releases/tag/v1.1)
 
+<p align="center">
+  <img src="../../docs/lingo/mac-lock-frosted.jpg" width="640" alt="Frosted lock card" />
+</p>
+<p align="center">
+  <img src="../../docs/lingo/mac-fullscreen.jpg" width="640" alt="Fullscreen lyrics" />
+</p>
+
 ## Run
 
 Prefer the **signed** copy in `/Applications` (so Automation rights stick):

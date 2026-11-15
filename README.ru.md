@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/lingo/screenshot-lyrics.png" width="260" alt="Скриншот Lingo" />
+  <img src="docs/lingo/screenshot-lyrics.png" width="220" alt="Lingo на iPhone" />
 </p>
 
 ---
@@ -54,6 +54,21 @@ iOS ещё и не даёт читать Control Center / Now Playing у Spotify
 ## Mac
 
 Компактная glass-карточка на экране блокировки. Тап по обложке — expand как в Apple Music. Пока Spotify **играет**, дисплей не гаснет; на паузе или после разблокировки — может уснуть.
+
+<p align="center">
+  <img src="docs/lingo/mac-lock-frosted.jpg" width="720" alt="Lingo Mac — матовое стекло на lock screen" />
+</p>
+<p align="center"><sub>Экран блокировки · Матовое стекло</sub></p>
+
+<p align="center">
+  <img src="docs/lingo/mac-lock-liquid.jpg" width="720" alt="Lingo Mac — liquid glass на lock screen" />
+</p>
+<p align="center"><sub>Экран блокировки · Liquid glass</sub></p>
+
+<p align="center">
+  <img src="docs/lingo/mac-fullscreen.jpg" width="720" alt="Lingo Mac — fullscreen текст" />
+</p>
+<p align="center"><sub>Fullscreen · обложка + скролл лирики</sub></p>
 
 **Скачать:** [Lingo Mac 1.1](https://github.com/c1osed1/lingo/releases/tag/v1.1) → `Lingo-Mac-1.1.dmg`
 
