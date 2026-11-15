@@ -26,7 +26,7 @@ cd macos/Lingo
 ./scripts/package-dmg.sh
 ```
 
-Output: `release/Lingo-Mac-1.0.dmg`
+Output: `release/Lingo-Mac-1.1.dmg`
 
 ## Notes
 

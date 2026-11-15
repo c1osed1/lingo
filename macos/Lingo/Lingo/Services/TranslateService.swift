@@ -3,7 +3,8 @@ import Foundation
 actor TranslateService {
     private let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 12
+        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForResource = 6
         config.httpAdditionalHeaders = [
             "User-Agent": "LingoMac/1.0",
             "Accept": "application/json",
@@ -27,6 +28,15 @@ actor TranslateService {
     }()
 
     func translate(lines: [String], direction: TranslateDirection) async -> [String] {
+        await translate(lines: lines, direction: direction, onPartial: nil)
+    }
+
+    /// Parallel translate; `onPartial` fires as each line lands so UI can fill in live.
+    func translate(
+        lines: [String],
+        direction: TranslateDirection,
+        onPartial: (@Sendable (Int, String) async -> Void)?
+    ) async -> [String] {
         guard direction != .none else {
             return Array(repeating: "", count: lines.count)
         }
@@ -34,15 +44,38 @@ actor TranslateService {
         let pair = langPair(direction)
         var result = Array(repeating: "", count: lines.count)
         var wrote = false
-        for (index, line) in lines.enumerated() {
-            if Task.isCancelled { break }
-            let (text, fromNetwork) = await translateOne(line, pair: pair)
-            result[index] = text
-            if fromNetwork { wrote = true }
-            if index + 1 < lines.count {
-                try? await Task.sleep(nanoseconds: 40_000_000)
+
+        await withTaskGroup(of: (Int, String, Bool).self) { group in
+            let limit = 6
+            var nextIndex = 0
+            var inFlight = 0
+
+            func enqueue() {
+                while inFlight < limit, nextIndex < lines.count {
+                    let index = nextIndex
+                    let line = lines[index]
+                    nextIndex += 1
+                    inFlight += 1
+                    group.addTask {
+                        let (text, fromNetwork) = await self.translateOne(line, pair: pair)
+                        return (index, text, fromNetwork)
+                    }
+                }
+            }
+
+            enqueue()
+            for await (index, text, fromNetwork) in group {
+                if Task.isCancelled { break }
+                result[index] = text
+                if fromNetwork { wrote = true }
+                if let onPartial, !text.isEmpty {
+                    await onPartial(index, text)
+                }
+                inFlight -= 1
+                enqueue()
             }
         }
+
         if wrote { scheduleSave() }
         return result
     }
@@ -65,10 +98,11 @@ actor TranslateService {
         if let cached = cache[key] { return (cached, false) }
 
         let q = String(trimmed.prefix(450))
+        // Google GTX often 429s; prefer MyMemory/Lingva first.
         let providers: [() async -> String?] = [
             { await self.myMemory(q, langpair: pair.myMemory) },
-            { await self.googleGTX(q, source: pair.source, target: pair.target) },
             { await self.lingva(q, source: pair.source, target: pair.target) },
+            { await self.googleGTX(q, source: pair.source, target: pair.target) },
         ]
         for provider in providers {
             if Task.isCancelled { return ("", false) }
@@ -161,7 +195,9 @@ actor TranslateService {
         guard let url = components.url else { return nil }
         do {
             let (data, response) = try await session.data(from: url)
-            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return nil }
+            guard let http = response as? HTTPURLResponse else { return nil }
+            if http.statusCode == 429 { return nil }
+            guard (200..<300).contains(http.statusCode) else { return nil }
             guard let root = try JSONSerialization.jsonObject(with: data) as? [Any],
                   let outer = root.first as? [Any] else { return nil }
             var parts: [String] = []

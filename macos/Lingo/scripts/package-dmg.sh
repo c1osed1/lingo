@@ -7,7 +7,7 @@ BUILD="$ROOT/build"
 APP="$BUILD/Build/Products/Release/Lingo.app"
 STAGE="$BUILD/dmg-root"
 DMG_DIR="$REPO/release"
-DMG="$DMG_DIR/Lingo-Mac-1.0.dmg"
+DMG="$DMG_DIR/Lingo-Mac-1.1.dmg"
 IDENTITY="Apple Development: zxckidakoev@icloud.com (9KW4KL9556)"
 TEAM="4X82F68BG9"
 

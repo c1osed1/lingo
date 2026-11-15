@@ -10,24 +10,33 @@
 		0E52C1BBE95034CF0EEDF4D5 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = C796F4492E35C2AB75CA9228 /* Models.swift */; };
 		0F636EA3E5FF561BB41B1FD5 /* LangDetect.swift in Sources */ = {isa = PBXBuildFile; fileRef = 572EE532317C31B338C69E7B /* LangDetect.swift */; };
 		20179BB6952AAB3A0628DF91 /* LockScreenMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84305338757533B81C210F13 /* LockScreenMonitor.swift */; };
+		215EA7145187EEB79FD72B12 /* LyricsOverlayRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = D52F7B1D54F9B318D040F2CA /* LyricsOverlayRoot.swift */; };
+		394CA89F2A4B2BD9E1CEE8E9 /* ArtworkLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 242E70B21BFF85F06C8ECC14 /* ArtworkLoader.swift */; };
 		3D7A6B032312229D5F5202AC /* SpotifyController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C3F88FAAF8A026FB97CF40D /* SpotifyController.swift */; };
 		447B386343C710E5EDD551AA /* LyricsOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 797C3847922B0A2A2DCBB6E9 /* LyricsOverlayView.swift */; };
 		52223C3F756BABC4C5AEAC71 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6AE9510D81396B13BA250D8F /* Assets.xcassets */; };
+		55F78AD2C5F650EEF9B52697 /* LiquidGlassBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51BDF25BC7F6CFB7DEADD356 /* LiquidGlassBackground.swift */; };
 		61B825D721C282699D11EFDA /* LyricsController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B0D78CD3AC206DE987AFDF0 /* LyricsController.swift */; };
+		7F38C1C1357417F7685F15FA /* LaunchAtLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB8CE59D8C04C65D8C188CDE /* LaunchAtLogin.swift */; };
 		8AD6A9EE4A53F89837C34D4F /* SkyLightWindow in Frameworks */ = {isa = PBXBuildFile; productRef = 624D2692C1D5AA837D950B3C /* SkyLightWindow */; };
 		B726CEFFED85F089C2675F8A /* LyricsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8192CEC738CCD7B91F4DB14 /* LyricsService.swift */; };
 		BA4E8FA9BF749247033B4FFF /* TranslateService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B961F9FAE299A68BD24E1466 /* TranslateService.swift */; };
 		C6163FE8BF869B02F088642F /* SetupWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8602D9D35958FF00060CEDB /* SetupWindow.swift */; };
 		D5949964E506F03DCF1B20CE /* LingoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3C88AAF4F11E10D81633A2D /* LingoApp.swift */; };
 		D81F635D9CF5B7352794B051 /* Permissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = D31F5A21783467E5687A8E17 /* Permissions.swift */; };
+		DE982E5C7AE64B6316AD85BB /* PanelGlassStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C48765CC6DE517364F146D3B /* PanelGlassStyle.swift */; };
 		E033F9146DD20C3E76A81640 /* LockScreenWindowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A6F0FF0860E92B30BE85B5 /* LockScreenWindowManager.swift */; };
+		FA51E1AA6B663F407068A6AF /* BackgroundAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10DBA26BB6BCD4426BA0BB92 /* BackgroundAppearance.swift */; };
 		FD37DEEAD75BF9E652DB03BA /* LyricsParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ED21567C427A48977266610 /* LyricsParser.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		0ED21567C427A48977266610 /* LyricsParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsParser.swift; sourceTree = "<group>"; };
+		10DBA26BB6BCD4426BA0BB92 /* BackgroundAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundAppearance.swift; sourceTree = "<group>"; };
 		1C3F88FAAF8A026FB97CF40D /* SpotifyController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyController.swift; sourceTree = "<group>"; };
+		242E70B21BFF85F06C8ECC14 /* ArtworkLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkLoader.swift; sourceTree = "<group>"; };
 		2B0D78CD3AC206DE987AFDF0 /* LyricsController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsController.swift; sourceTree = "<group>"; };
+		51BDF25BC7F6CFB7DEADD356 /* LiquidGlassBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlassBackground.swift; sourceTree = "<group>"; };
 		572EE532317C31B338C69E7B /* LangDetect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LangDetect.swift; sourceTree = "<group>"; };
 		6AE9510D81396B13BA250D8F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		76ED596744F21BAEB121C451 /* Lingo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lingo.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -37,8 +46,11 @@
 		B961F9FAE299A68BD24E1466 /* TranslateService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslateService.swift; sourceTree = "<group>"; };
 		B9A6F0FF0860E92B30BE85B5 /* LockScreenWindowManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockScreenWindowManager.swift; sourceTree = "<group>"; };
 		C3C88AAF4F11E10D81633A2D /* LingoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LingoApp.swift; sourceTree = "<group>"; };
+		C48765CC6DE517364F146D3B /* PanelGlassStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelGlassStyle.swift; sourceTree = "<group>"; };
 		C796F4492E35C2AB75CA9228 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		D31F5A21783467E5687A8E17 /* Permissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Permissions.swift; sourceTree = "<group>"; };
+		D52F7B1D54F9B318D040F2CA /* LyricsOverlayRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsOverlayRoot.swift; sourceTree = "<group>"; };
+		EB8CE59D8C04C65D8C188CDE /* LaunchAtLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLogin.swift; sourceTree = "<group>"; };
 		F8602D9D35958FF00060CEDB /* SetupWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupWindow.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -65,6 +77,7 @@
 		31EE8F93C5CBB4756C0FC3CD /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				D52F7B1D54F9B318D040F2CA /* LyricsOverlayRoot.swift */,
 				797C3847922B0A2A2DCBB6E9 /* LyricsOverlayView.swift */,
 				F8602D9D35958FF00060CEDB /* SetupWindow.swift */,
 			);
@@ -87,11 +100,16 @@
 		432CCF177867D8F2CAD8FE10 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				242E70B21BFF85F06C8ECC14 /* ArtworkLoader.swift */,
+				10DBA26BB6BCD4426BA0BB92 /* BackgroundAppearance.swift */,
 				572EE532317C31B338C69E7B /* LangDetect.swift */,
+				EB8CE59D8C04C65D8C188CDE /* LaunchAtLogin.swift */,
+				51BDF25BC7F6CFB7DEADD356 /* LiquidGlassBackground.swift */,
 				84305338757533B81C210F13 /* LockScreenMonitor.swift */,
 				B9A6F0FF0860E92B30BE85B5 /* LockScreenWindowManager.swift */,
 				0ED21567C427A48977266610 /* LyricsParser.swift */,
 				A8192CEC738CCD7B91F4DB14 /* LyricsService.swift */,
+				C48765CC6DE517364F146D3B /* PanelGlassStyle.swift */,
 				D31F5A21783467E5687A8E17 /* Permissions.swift */,
 				1C3F88FAAF8A026FB97CF40D /* SpotifyController.swift */,
 				B961F9FAE299A68BD24E1466 /* TranslateService.swift */,
@@ -183,15 +201,21 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				394CA89F2A4B2BD9E1CEE8E9 /* ArtworkLoader.swift in Sources */,
+				FA51E1AA6B663F407068A6AF /* BackgroundAppearance.swift in Sources */,
 				0F636EA3E5FF561BB41B1FD5 /* LangDetect.swift in Sources */,
+				7F38C1C1357417F7685F15FA /* LaunchAtLogin.swift in Sources */,
 				D5949964E506F03DCF1B20CE /* LingoApp.swift in Sources */,
+				55F78AD2C5F650EEF9B52697 /* LiquidGlassBackground.swift in Sources */,
 				20179BB6952AAB3A0628DF91 /* LockScreenMonitor.swift in Sources */,
 				E033F9146DD20C3E76A81640 /* LockScreenWindowManager.swift in Sources */,
 				61B825D721C282699D11EFDA /* LyricsController.swift in Sources */,
+				215EA7145187EEB79FD72B12 /* LyricsOverlayRoot.swift in Sources */,
 				447B386343C710E5EDD551AA /* LyricsOverlayView.swift in Sources */,
 				FD37DEEAD75BF9E652DB03BA /* LyricsParser.swift in Sources */,
 				B726CEFFED85F089C2675F8A /* LyricsService.swift in Sources */,
 				0E52C1BBE95034CF0EEDF4D5 /* Models.swift in Sources */,
+				DE982E5C7AE64B6316AD85BB /* PanelGlassStyle.swift in Sources */,
 				D81F635D9CF5B7352794B051 /* Permissions.swift in Sources */,
 				C6163FE8BF869B02F088642F /* SetupWindow.swift in Sources */,
 				3D7A6B032312229D5F5202AC /* SpotifyController.swift in Sources */,
@@ -210,7 +234,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 4X82F68BG9;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -218,7 +242,7 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.lingo.macos;
 				PRODUCT_NAME = Lingo;
 				SDKROOT = macosx;
@@ -233,7 +257,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 4X82F68BG9;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -241,7 +265,7 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.lingo.macos;
 				PRODUCT_NAME = Lingo;
 				SDKROOT = macosx;

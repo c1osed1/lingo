@@ -102,8 +102,12 @@ final class LyricsViewModel: ObservableObject {
                 let dir = LangDetect.direction(for: joined)
                 direction = dir
 
+                // Show lyrics immediately — never block on "Перевод".
+                lines = next
+                canSeek = payload.synced
+                phase = .ready
+
                 if dir != .none, !LangDetect.alreadyInTarget(joined, direction: dir) {
-                    phase = .translating
                     let translations = await translateService.translate(
                         lines: next.map(\.text),
                         direction: dir
@@ -115,11 +119,8 @@ final class LyricsViewModel: ObservableObject {
                             translated: translations.indices.contains(i) ? translations[i] : ""
                         )
                     }
+                    lines = next
                 }
-
-                lines = next
-                canSeek = payload.synced
-                phase = .ready
             } catch {
                 if Task.isCancelled { return }
                 phase = .error(error.localizedDescription)

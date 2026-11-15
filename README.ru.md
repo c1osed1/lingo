@@ -1,24 +1,13 @@
-<p align="center">
-  <img src="docs/lingo/icon.png" width="96" height="96" alt="Lingo" />
-</p>
+![Lingo](docs/lingo/icon.png)
 
-<h1 align="center">Lingo</h1>
+# Lingo
 
-<p align="center">
-  <strong>Текст Spotify на iPhone и Mac — с тихим переводом EN↔RU.</strong><br/>
-  Только строка, смысл и обложка.
-</p>
+**Текст Spotify на iPhone и Mac — с тихим переводом EN↔RU.**  
+Только строка, смысл и обложка.
 
-<p align="center">
-  <a href="README.md">English</a> ·
-  <a href="LICENSE">MIT</a> ·
-  <a href="ios/LyricNow/INSTALL.md">Установка</a> ·
-  <a href="https://github.com/c1osed1/lingo/releases">Releases</a>
-</p>
+[English](README.md) · [MIT](LICENSE) · Установка · [Releases](https://github.com/c1osed1/lingo/releases)
 
-<p align="center">
-  <img src="docs/lingo/screenshot-lyrics.png" width="260" alt="Скриншот Lingo" />
-</p>
+![Скриншот Lingo](docs/lingo/screenshot-lyrics.png)
 
 ---
 

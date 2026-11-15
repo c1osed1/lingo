@@ -3,7 +3,7 @@ import SwiftUI
 
 @main
 @MainActor
-final class LingoApp: NSObject, NSApplicationDelegate {
+final class LingoApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private let controller = LyricsController()
 
@@ -33,12 +33,33 @@ final class LingoApp: NSObject, NSApplicationDelegate {
             }
         }
 
+        DistributedNotificationCenter.default().addObserver(
+            self,
+            selector: #selector(showPreviewFromNotification),
+            name: .init("app.lingo.macos.showPreview"),
+            object: nil
+        )
+
         // First launch: force setup before people hit preview blind.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             if !Permissions.isReadyForPreview {
                 SetupWindowController.shared.show()
             }
         }
+
+        if ProcessInfo.processInfo.arguments.contains("--preview")
+            || ProcessInfo.processInfo.environment["LINGO_PREVIEW"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                self?.controller.togglePreview()
+            }
+        }
+    }
+
+    @objc private func showPreviewFromNotification(_ notification: Notification) {
+        if !controller.previewVisible {
+            controller.togglePreview()
+        }
+        refreshMenuTitles()
     }
 
     private func setupMenu() {
@@ -71,7 +92,7 @@ final class LingoApp: NSObject, NSApplicationDelegate {
         menu.addItem(preview)
 
         let hide = NSMenuItem(
-            title: "Закрыть оверлей (⌘⇧L)",
+            title: "Скрыть превью (⌘⇧L)",
             action: #selector(forceHide),
             keyEquivalent: "l"
         )
@@ -85,20 +106,57 @@ final class LingoApp: NSObject, NSApplicationDelegate {
             keyEquivalent: ""
         )
         lockToggle.target = self
-        lockToggle.state = .off
+        lockToggle.state = .on
         menu.addItem(lockToggle)
+
+        menu.addItem(.separator())
+
+        let glassHeader = NSMenuItem(title: "Материал панели", action: nil, keyEquivalent: "")
+        menu.addItem(glassHeader)
+
+        let frosted = NSMenuItem(
+            title: PanelGlassStyle.frosted.menuTitleRU,
+            action: #selector(selectFrostedGlass),
+            keyEquivalent: ""
+        )
+        frosted.target = self
+        menu.addItem(frosted)
+
+        let liquid = NSMenuItem(
+            title: PanelGlassStyle.liquid.menuTitleRU,
+            action: #selector(selectLiquidGlass),
+            keyEquivalent: ""
+        )
+        liquid.target = self
+        menu.addItem(liquid)
+
+        menu.addItem(.separator())
+
+        let autostart = NSMenuItem(
+            title: "Автозапуск",
+            action: #selector(toggleLaunchAtLogin),
+            keyEquivalent: ""
+        )
+        autostart.target = self
+        menu.addItem(autostart)
 
         menu.addItem(.separator())
         let quit = NSMenuItem(title: "Quit Lingo", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
 
+        menu.delegate = self
         item.menu = menu
         statusItem = item
+        refreshMenuTitles()
+    }
 
-        Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refreshMenuTitles() }
+    func menuWillOpen(_ menu: NSMenu) {
+        // Cheap one-shot when the user opens the menu — no 1 Hz idle timer.
+        if !controller.isOverlayActive {
+            controller.spotify.pollOnce()
         }
+        refreshMenuTitles()
     }
 
     private func refreshMenuTitles() {
@@ -117,6 +175,16 @@ final class LingoApp: NSObject, NSApplicationDelegate {
         if let lock = menu.items.first(where: { $0.action == #selector(toggleLockScreen) }) {
             lock.state = controller.lockScreenEnabled ? .on : .off
         }
+        let style = PanelGlassStyle.current
+        if let frosted = menu.items.first(where: { $0.action == #selector(selectFrostedGlass) }) {
+            frosted.state = style == .frosted ? .on : .off
+        }
+        if let liquid = menu.items.first(where: { $0.action == #selector(selectLiquidGlass) }) {
+            liquid.state = style == .liquid ? .on : .off
+        }
+        if let autostart = menu.items.first(where: { $0.action == #selector(toggleLaunchAtLogin) }) {
+            autostart.state = LaunchAtLogin.isEnabled ? .on : .off
+        }
     }
 
     @objc private func openSetup() {
@@ -130,8 +198,8 @@ final class LingoApp: NSObject, NSApplicationDelegate {
     }
 
     @objc private func forceHide() {
+        // Close only preview — lock card stays while the screen is locked.
         controller.hidePreview()
-        LockScreenWindowManager.shared.hideAll()
         refreshMenuTitles()
     }
 
@@ -139,7 +207,26 @@ final class LingoApp: NSObject, NSApplicationDelegate {
         controller.lockScreenEnabled.toggle()
         if !controller.lockScreenEnabled {
             LockScreenWindowManager.shared.hideLock()
+        } else if controller.lockMonitor.isLocked {
+            // Re-show if already locked when re-enabled.
+            controller.syncActivity()
         }
+        controller.syncActivity()
+        refreshMenuTitles()
+    }
+
+    @objc private func selectFrostedGlass() {
+        PanelGlassStyle.current = .frosted
+        refreshMenuTitles()
+    }
+
+    @objc private func selectLiquidGlass() {
+        PanelGlassStyle.current = .liquid
+        refreshMenuTitles()
+    }
+
+    @objc private func toggleLaunchAtLogin() {
+        _ = LaunchAtLogin.toggle()
         refreshMenuTitles()
     }
 

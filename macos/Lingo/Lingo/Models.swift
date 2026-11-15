@@ -15,6 +15,7 @@ struct TrackMatch: Equatable {
     let duration: TimeInterval
     let isPlaying: Bool
     let artworkURL: URL?
+    var spotifyTrackID: String? = nil
 }
 
 enum AppPhase: Equatable {
