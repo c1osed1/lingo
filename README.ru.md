@@ -96,12 +96,20 @@ open ios/LyricNow/LyricNow.xcodeproj
 
 ```text
 lingo/
-├── ios/LyricNow/     # Lingo — SwiftUI + Spotify App Remote
+├── ios/LyricNow/     # Lingo iPhone — SwiftUI + Spotify App Remote
+├── macos/Lingo/      # Lingo Mac — текст на экране блокировки (SkyLight)
 ├── docs/lingo/       # Иконка и скриншоты
 ├── src/              # Опциональный веб-плеер (локальные файлы)
 ├── README.md         # English
 └── README.ru.md      # Русский
 ```
+
+### Mac (экран блокировки)
+
+Menu-bar приложение: текст Spotify + перевод на **lock screen** (как Atoll, через SkyLight).
+
+DMG: [Releases](https://github.com/c1osed1/lingo/releases) → `Lingo-Mac-1.0.dmg`  
+Сборка: `cd macos/Lingo && ./scripts/package-dmg.sh`
 
 ### Опционально: веб-плеер
 

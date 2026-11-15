@@ -96,12 +96,20 @@ Prebuilt **`.ipa`** (when published) lives in [Releases](https://github.com/c1os
 
 ```text
 lingo/
-├── ios/LyricNow/     # Lingo — SwiftUI + Spotify App Remote
+├── ios/LyricNow/     # Lingo iPhone — SwiftUI + Spotify App Remote
+├── macos/Lingo/      # Lingo Mac — lock-screen lyrics (SkyLight)
 ├── docs/lingo/       # Icon & screenshots
 ├── src/              # Optional web lyrics player (local files)
 ├── README.md         # English
 └── README.ru.md      # Русский
 ```
+
+### Mac (lock screen)
+
+Menu-bar app: Spotify lyrics + translation on the **lock screen** (Atoll-style private SkyLight host).
+
+DMG: [Releases](https://github.com/c1osed1/lingo/releases) → `Lingo-Mac-1.0.dmg`  
+Build: `cd macos/Lingo && ./scripts/package-dmg.sh`
 
 ### Optional: web player
 

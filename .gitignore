@@ -52,3 +52,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 AGENTS.md
+
+macos/Lingo/build/
+macos/Lingo/*.xcodeproj/xcuserdata/
