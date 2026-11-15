@@ -6,13 +6,14 @@
 
 <p align="center">
   <strong>Spotify lyrics on iPhone & Mac — with quiet EN↔RU translation.</strong><br/>
-  Just the line, the meaning, and the cover.
+  Karaoke lines, soft meaning, cover behind them.
 </p>
 
 <p align="center">
   <a href="README.ru.md">Русский</a> ·
   <a href="LICENSE">MIT</a> ·
-  <a href="ios/LyricNow/INSTALL.md">Install guide</a> ·
+  <a href="ios/LyricNow/INSTALL.md">iPhone install</a> ·
+  <a href="macos/Lingo/README.md">Mac</a> ·
   <a href="https://github.com/c1osed1/lingo/releases">Releases</a>
 </p>
 
@@ -33,23 +34,57 @@ iOS also won’t let third-party apps read Control Center / Now Playing for Spot
 | --- | --- |
 | Karaoke-timed lyrics | Playlists / search UI |
 | Auto EN↔RU translation (+ fallbacks) | Ads / accounts / clutter |
-| Tap a line to seek (iOS) | Dev banners & debug chrome |
+| Tap a line to seek | Dev banners & debug chrome |
 | Mac lock-screen lyrics card | Web junk |
 
 ---
 
-## Requirements (iPhone)
+## Platforms
 
-- iPhone + Mac with Xcode  
-- [Spotify](https://www.spotify.com/) installed (**Premium** — App Remote)  
-- Free Apple ID (Personal Team signing ≈ **7 days**, then rebuild)  
-- Spotify Developer **Client ID** (secret not needed)
+| | iPhone | Mac |
+| --- | --- | --- |
+| Spotify | App Remote (Premium) | Desktop AppleScript |
+| UI | Fullscreen lyrics + blur cover | Menu bar + lock-screen glass card |
+| Seek | Tap a synced line | Tap a line / scrub progress |
+| Client ID | Required (in-app) | Not needed |
+| Latest build | Run from Xcode / IPA in Releases | [**Lingo-Mac-1.1.dmg**](https://github.com/c1osed1/lingo/releases/tag/v1.1) |
 
 ---
 
-## Quick start (iPhone)
+## Mac
 
-### 1. Spotify Dashboard
+Compact glass card on the lock screen (under the clock / above the password field). Tap the cover to expand Apple Music–style. While Spotify is **playing**, the display stays awake; pause or unlock to let it sleep.
+
+**Download:** [Lingo Mac 1.1](https://github.com/c1osed1/lingo/releases/tag/v1.1) → `Lingo-Mac-1.1.dmg`
+
+Or build from source:
+
+```bash
+cd macos/Lingo
+./scripts/package-dmg.sh
+open /Applications/Lingo.app
+```
+
+1. Menu → **Настроить права…** → Automation → Spotify  
+2. **Превью на экране** to try the card  
+3. **На экране блокировки** is **on** by default  
+
+Close preview: `Esc` / **Закрыть** / `⌘⇧L`. Lock card stays while the screen is locked.
+
+Details: [`macos/Lingo/README.md`](macos/Lingo/README.md)
+
+---
+
+## iPhone
+
+### Requirements
+
+- iPhone + Mac with Xcode  
+- [Spotify](https://www.spotify.com/) (**Premium** — App Remote)  
+- Free Apple ID (Personal Team ≈ **7 days**, then rebuild)  
+- Spotify Developer **Client ID** (secret not needed)
+
+### Spotify Dashboard
 
 1. [Create an app](https://developer.spotify.com/dashboard)  
 2. Enable **iOS**  
@@ -58,7 +93,7 @@ iOS also won’t let third-party apps read Control Center / Now Playing for Spot
 5. **User Management** → add your Spotify email (dev mode)  
 6. Copy **Client ID**
 
-### 2. Build & run
+### Build & run
 
 ```bash
 git clone https://github.com/c1osed1/lingo.git
@@ -73,30 +108,12 @@ Full walkthrough: [`ios/LyricNow/INSTALL.md`](ios/LyricNow/INSTALL.md)
 
 ---
 
-## Mac
-
-Menu-bar app with a compact lyrics card (under the clock / above the password field on the lock screen).
-
-```bash
-cd macos/Lingo
-./scripts/package-dmg.sh
-open /Applications/Lingo.app
-```
-
-1. **Настроить права…** → Automation → Spotify  
-2. Preview from the menu bar  
-3. Lock-screen overlay is off by default  
-
-Close overlay: `Esc` / **Закрыть** / `⌘⇧L`.
-
----
-
 ## Project layout
 
 ```text
 lingo/
-├── ios/LyricNow/   # iPhone
-├── macos/Lingo/    # Mac
+├── ios/LyricNow/   # iPhone (SwiftUI + Spotify App Remote)
+├── macos/Lingo/    # Mac (menu bar + SkyLight lock overlay)
 ├── docs/lingo/     # Icon & screenshots
 ├── README.md
 └── README.ru.md
@@ -108,8 +125,8 @@ lingo/
 
 - Synced lyrics from lrclib + soft EN↔RU  
 - Translation chain: **MyMemory → Google GTX → Lingva** + on-device cache  
-- iOS: tap a synced line to seek  
-- Mac: SkyLight lock-screen card (Atoll-style private API)
+- iOS: fullscreen karaoke, tap line to seek  
+- Mac: Frosted / Liquid glass, expand/collapse, display wake while playing  
 
 ## Stack
 

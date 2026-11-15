@@ -1,13 +1,25 @@
-![Lingo](docs/lingo/icon.png)
+<p align="center">
+  <img src="docs/lingo/icon.png" width="96" height="96" alt="Lingo" />
+</p>
 
-# Lingo
+<h1 align="center">Lingo</h1>
 
-**Текст Spotify на iPhone и Mac — с тихим переводом EN↔RU.**  
-Только строка, смысл и обложка.
+<p align="center">
+  <strong>Текст Spotify на iPhone и Mac — с тихим переводом EN↔RU.</strong><br/>
+  Строка, смысл и обложка.
+</p>
 
-[English](README.md) · [MIT](LICENSE) · Установка · [Releases](https://github.com/c1osed1/lingo/releases)
+<p align="center">
+  <a href="README.md">English</a> ·
+  <a href="LICENSE">MIT</a> ·
+  <a href="ios/LyricNow/INSTALL.md">Установка iPhone</a> ·
+  <a href="macos/Lingo/README.md">Mac</a> ·
+  <a href="https://github.com/c1osed1/lingo/releases">Releases</a>
+</p>
 
-![Скриншот Lingo](docs/lingo/screenshot-lyrics.png)
+<p align="center">
+  <img src="docs/lingo/screenshot-lyrics.png" width="260" alt="Скриншот Lingo" />
+</p>
 
 ---
 
@@ -22,18 +34,30 @@ iOS ещё и не даёт читать Control Center / Now Playing у Spotify
 | --- | --- |
 | Karaoke-тайминг | Плейлисты / поиск |
 | Автоперевод EN↔RU (+ фоллбеки) | Реклама / аккаунты / шум |
-| Тап по строке → seek (iOS) | Дев-баннеры |
+| Тап по строке → seek | Дев-баннеры |
 | Карточка на lock screen Mac | Веб-морда |
 
 ---
 
-## iPhone
+## Платформы
 
-См. [`ios/LyricNow/INSTALL.md`](ios/LyricNow/INSTALL.md) и английский README — Client ID, Bundle `app.lingo.ios`, redirect `lyricnow://callback`.
+| | iPhone | Mac |
+| --- | --- | --- |
+| Spotify | App Remote (Premium) | Desktop AppleScript |
+| UI | Fullscreen + blur обложки | Menu bar + glass-карточка на lock screen |
+| Seek | Тап по строке | Тап / scrub прогресса |
+| Client ID | Нужен (в приложении) | Не нужен |
+| Сборка | Xcode / IPA в Releases | [**Lingo-Mac-1.1.dmg**](https://github.com/c1osed1/lingo/releases/tag/v1.1) |
 
 ---
 
 ## Mac
+
+Компактная glass-карточка на экране блокировки. Тап по обложке — expand как в Apple Music. Пока Spotify **играет**, дисплей не гаснет; на паузе или после разблокировки — может уснуть.
+
+**Скачать:** [Lingo Mac 1.1](https://github.com/c1osed1/lingo/releases/tag/v1.1) → `Lingo-Mac-1.1.dmg`
+
+Или из исходников:
 
 ```bash
 cd macos/Lingo
@@ -41,9 +65,28 @@ cd macos/Lingo
 open /Applications/Lingo.app
 ```
 
-Сначала **Настроить права…** → Automation → Spotify.  
-Превью из menu bar. Lock screen выключен по умолчанию.  
-Закрыть оверлей: `Esc` / **Закрыть** / `⌘⇧L`.
+1. **Настроить права…** → Automation → Spotify  
+2. **Превью на экране**  
+3. **На экране блокировки** включено **по умолчанию**  
+
+Закрыть превью: `Esc` / **Закрыть** / `⌘⇧L`. Карточка на lock screen остаётся, пока экран заблокирован.
+
+Подробнее: [`macos/Lingo/README.md`](macos/Lingo/README.md)
+
+---
+
+## iPhone
+
+См. [`ios/LyricNow/INSTALL.md`](ios/LyricNow/INSTALL.md):
+
+- Bundle `app.lingo.ios`  
+- Redirect `lyricnow://callback`  
+- Client ID из [Spotify Dashboard](https://developer.spotify.com/dashboard)  
+- Подпись Personal Team ≈ 7 дней  
+
+```bash
+open ios/LyricNow/LyricNow.xcodeproj
+```
 
 ---
 
@@ -57,6 +100,15 @@ lingo/
 ├── README.md
 └── README.ru.md
 ```
+
+---
+
+## Возможности
+
+- Synced lyrics с lrclib + тихий EN↔RU  
+- Цепочка перевода: **MyMemory → Google GTX → Lingva** + кэш  
+- iOS: fullscreen karaoke, seek по тапу  
+- Mac: Frosted / Liquid glass, expand, экран не гаснет пока играет  
 
 ---
 
