@@ -68,17 +68,21 @@ final class SpotifyRemote: NSObject, ObservableObject {
     private var authSessionID: UUID?
     private var isAuthorizing = false
     private var connectRetry = 0
+    /// Connection refused to localhost:9095 — Spotify App Remote bridge isn't up yet.
+    private var transportFailCount = 0
+    private var lastWakeAt: Date?
     /// Don't tear down the socket right after coming back from Spotify auth.
     private var suppressDisconnectUntil: Date?
 
     func start() {
         OpenURLFix.installIfNeeded()
         guard Config.isSpotifyConfigured else {
-            status = "Spotify"
+            status = "Нужен Client ID"
             return
         }
 #if canImport(SpotifyiOS)
         ensureTimer()
+        status = "Подключаю…"
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
             self?.connectOrAuthorize(forceAuth: false)
         }
@@ -92,11 +96,17 @@ final class SpotifyRemote: NSObject, ObservableObject {
         positionTimer = nil
     }
 
+    /// Tap-to-retry: wake Spotify transport first; only wipe token if none works.
     func forceConnect() {
 #if canImport(SpotifyiOS)
         isAuthorizing = false
         connectRetry = 0
-        connectOrAuthorize(forceAuth: true)
+        transportFailCount = 0
+        if hasAccessToken {
+            wakeSpotifyTransport(forceReauth: false)
+        } else {
+            connectOrAuthorize(forceAuth: true)
+        }
 #endif
     }
 
@@ -111,7 +121,7 @@ final class SpotifyRemote: NSObject, ObservableObject {
         if let token = params?[SPTAppRemoteAccessTokenKey], !token.isEmpty {
             applyAuthToken(token)
         } else if let error = params?[SPTAppRemoteErrorDescriptionKey] {
-            status = "Spotify"
+            status = "Ошибка Spotify — тапни"
             print("[LyricNow] auth error: \(error)")
         } else if let fragment = url.fragment, fragment.contains("access_token=") {
             let token = fragment
@@ -121,6 +131,13 @@ final class SpotifyRemote: NSObject, ObservableObject {
             if let token, !token.isEmpty {
                 applyAuthToken(token)
             }
+        } else if hasAccessToken {
+            // Returned from a wake hop without a new token — just connect.
+            isAuthorizing = false
+            transportFailCount = 0
+            connectRetry = 0
+            scheduleConnect(after: 0.35)
+            scheduleConnect(after: 1.2)
         }
 #endif
     }
@@ -130,13 +147,14 @@ final class SpotifyRemote: NSObject, ObservableObject {
         guard !appRemote.isConnected else { return }
         // Returning from Spotify: prefer connecting with a saved token even if
         // authorizeAndPlayURI is still "in flight".
-        let token = appRemote.connectionParameters.accessToken
-            ?? UserDefaults.standard.string(forKey: accessTokenKey)
-        if let token, !token.isEmpty {
+        if let token = storedAccessToken {
             appRemote.connectionParameters.accessToken = token
             isAuthorizing = false
             connectRetry = 0
+            transportFailCount = 0
+            status = "Подключаю…"
             scheduleConnect(after: 0.25)
+            scheduleConnect(after: 1.0)
             return
         }
         if isAuthorizing { return }
@@ -195,15 +213,26 @@ final class SpotifyRemote: NSObject, ObservableObject {
         }
     }
 
+    private var hasAccessToken: Bool { storedAccessToken != nil }
+
+    private var storedAccessToken: String? {
+        let token = appRemote.connectionParameters.accessToken
+            ?? UserDefaults.standard.string(forKey: accessTokenKey)
+        guard let token, !token.isEmpty else { return nil }
+        return token
+    }
+
     private func applyAuthToken(_ token: String) {
         appRemote.connectionParameters.accessToken = token
         UserDefaults.standard.set(token, forKey: accessTokenKey)
         // Plain connect() is reliable after auth; session-id connect often no-ops
         // until the next cold start (that's why reopen "fixed" it).
         authSessionID = nil
+        isAuthorizing = false
         connectRetry = 0
+        transportFailCount = 0
         suppressDisconnectUntil = Date().addingTimeInterval(8)
-        status = "Spotify"
+        status = "Подключаю…"
         scheduleConnect(after: 0.6)
         // Extra kicks — Spotify needs a beat after handing control back.
         scheduleConnect(after: 1.4)
@@ -219,43 +248,36 @@ final class SpotifyRemote: NSObject, ObservableObject {
     }
 
     private func connectWithRetries() {
-        let token = appRemote.connectionParameters.accessToken
-            ?? UserDefaults.standard.string(forKey: accessTokenKey)
-        guard let token, !token.isEmpty else {
+        guard let token = storedAccessToken else {
             connectOrAuthorize(forceAuth: true)
             return
         }
         appRemote.connectionParameters.accessToken = token
-        status = "Spotify"
+        status = "Подключаю…"
         print("[LyricNow] connect attempt \(connectRetry + 1) (plain)")
         // Always plain connect when we already have an access token.
         appRemote.connect()
     }
 
-    private func connectOrAuthorize(forceAuth: Bool) {
-        if isAuthorizing, !forceAuth { return }
+    /// Spotify App Remote listens only while Spotify is awake — open it without wiping the token.
+    private func wakeSpotifyTransport(forceReauth: Bool) {
+        if let lastWakeAt, Date().timeIntervalSince(lastWakeAt) < 4 { return }
+        lastWakeAt = Date()
+        OpenURLFix.installIfNeeded()
+        suppressDisconnectUntil = Date().addingTimeInterval(12)
+        connectRetry = 0
 
-        if !forceAuth,
-           let token = appRemote.connectionParameters.accessToken,
-           !token.isEmpty {
-            connectRetry = 0
-            connectWithRetries()
-            return
-        }
-
-        if forceAuth {
+        if forceReauth {
             appRemote.connectionParameters.accessToken = nil
             UserDefaults.standard.removeObject(forKey: accessTokenKey)
             authSessionID = nil
         }
 
-        OpenURLFix.installIfNeeded()
-
         let sessionID = UUID()
         authSessionID = sessionID
         isAuthorizing = true
-        connectRetry = 0
         status = "Открываю Spotify…"
+        print("[LyricNow] wakeSpotifyTransport forceReauth=\(forceReauth)")
 
         let opened = appRemote.authorizeAndPlayURI(
             "",
@@ -263,21 +285,47 @@ final class SpotifyRemote: NSObject, ObservableObject {
             additionalScopes: nil,
             sessionIdentifier: sessionID
         )
-        print("[LyricNow] authorizeAndPlayURI opened=\(opened)")
-
-        if opened {
-            status = "Разреши доступ в Spotify…"
-        } else {
-            // Should be rare after the openURL swizzle — still try once more.
-            status = "Повторно открываю Spotify…"
+        if !opened {
             _ = appRemote.authorizeAndPlayURI("")
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
+        // Also try a plain open — helps when authorize returns false but Spotify is installed.
+        if let spotifyURL = URL(string: "spotify://") {
+            UIApplication.shared.open(spotifyURL, options: [:], completionHandler: nil)
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 18) { [weak self] in
             guard let self, self.isAuthorizing else { return }
             self.isAuthorizing = false
-            self.status = "Не вернулся токен — жми кнопку"
+            self.status = "Тапни, чтобы подключить"
         }
+    }
+
+    private func connectOrAuthorize(forceAuth: Bool) {
+        if isAuthorizing, !forceAuth { return }
+
+        if !forceAuth, hasAccessToken {
+            connectRetry = 0
+            connectWithRetries()
+            return
+        }
+
+        wakeSpotifyTransport(forceReauth: forceAuth)
+    }
+
+    private func isTransportDown(_ error: Error?) -> Bool {
+        guard let error else { return false }
+        let ns = error as NSError
+        if ns.domain == "com.spotify.app-remote.transport" { return true }
+        if let underlying = ns.userInfo[NSUnderlyingErrorKey] as? NSError,
+           underlying.domain == NSPOSIXErrorDomain,
+           underlying.code == 61 {
+            return true
+        }
+        let text = error.localizedDescription.lowercased()
+        return text.contains("connection refused")
+            || text.contains("stream error")
+            || text.contains("connection attempt failed")
     }
 
     private func refreshPlayerState() {
@@ -353,6 +401,7 @@ extension SpotifyRemote: SPTAppRemoteDelegate {
         Task { @MainActor in
             self.isAuthorizing = false
             self.connectRetry = 0
+            self.transportFailCount = 0
             self.connected = true
             self.status = "Spotify подключён"
             print("[LyricNow] CONNECTED")
@@ -366,21 +415,34 @@ extension SpotifyRemote: SPTAppRemoteDelegate {
         Task { @MainActor in
             self.connected = false
             let message = error?.localizedDescription ?? "connect failed"
-            print("[LyricNow] connect failed: \(message) retry=\(self.connectRetry)")
+            print("[LyricNow] connect failed: \(message) retry=\(self.connectRetry) transportFails=\(self.transportFailCount)")
 
-            let hasToken = self.appRemote.connectionParameters.accessToken != nil
-                || UserDefaults.standard.string(forKey: self.accessTokenKey) != nil
-            if hasToken, self.connectRetry < 6 {
-                self.connectRetry += 1
-                self.status = "Spotify"
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
-                    self?.connectWithRetries()
+            let transportDown = self.isTransportDown(error)
+            if transportDown {
+                self.transportFailCount += 1
+            }
+
+            // Token exists but Spotify isn't listening on :9095 → wake the app, don't spin forever.
+            if self.hasAccessToken {
+                if transportDown, self.transportFailCount >= 2 {
+                    self.wakeSpotifyTransport(forceReauth: false)
+                    return
                 }
+                if self.connectRetry < 4 {
+                    self.connectRetry += 1
+                    self.status = "Подключаю…"
+                    let delay: TimeInterval = transportDown ? 1.4 : 0.7
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                        self?.connectWithRetries()
+                    }
+                    return
+                }
+                self.status = "Тапни, чтобы подключить"
                 return
             }
 
             self.isAuthorizing = false
-            self.status = "Spotify"
+            self.status = "Тапни, чтобы подключить"
         }
     }
 

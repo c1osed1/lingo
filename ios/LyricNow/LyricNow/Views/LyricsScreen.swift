@@ -98,7 +98,10 @@ struct LyricsScreen: View {
 
     private var statusTitle: String {
         switch model.phase {
-        case .listening: return "Spotify"
+        case .listening:
+            // Show real App Remote status — hardcoded "Spotify" hid connection failures.
+            let s = spotify.status.trimmingCharacters(in: .whitespacesAndNewlines)
+            return s.isEmpty ? "Подключаю…" : s
         case .loadingLyrics: return "Текст"
         case .translating: return "Перевод"
         default: return ""
