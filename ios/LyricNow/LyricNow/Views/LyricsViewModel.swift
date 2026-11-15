@@ -56,10 +56,11 @@ final class LyricsViewModel: ObservableObject {
 
     private func onTick() {
         if let match = nowPlaying.match {
-            let key = "\(match.artist)|\(match.title)"
+            let key = match.identityKey
             if key != lastTrackKey {
                 lastTrackKey = key
                 trackLabel = "\(match.artist) — \(match.title)"
+                print("[LyricNow] track → \(trackLabel) key=\(key)")
                 load(for: match)
             }
             let time = nowPlaying.playbackTime

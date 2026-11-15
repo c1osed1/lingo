@@ -59,6 +59,7 @@ final class SpotifyRemote: NSObject, ObservableObject {
         authSessionID = nil
         isAuthorizing = false
         connectRetry = 0
+        transportFailCount = 0
         UserDefaults.standard.removeObject(forKey: accessTokenKey)
     }
 #endif
@@ -73,6 +74,8 @@ final class SpotifyRemote: NSObject, ObservableObject {
     private var lastWakeAt: Date?
     /// Don't tear down the socket right after coming back from Spotify auth.
     private var suppressDisconnectUntil: Date?
+    /// Connect track skips often drop App Remote — auto-reconnect a few times.
+    private var disconnectReconnects = 0
 
     func start() {
         OpenURLFix.installIfNeeded()
@@ -190,6 +193,7 @@ final class SpotifyRemote: NSObject, ObservableObject {
                 title: current.title,
                 artist: current.artist,
                 album: current.album,
+                uri: current.uri,
                 matchedAt: TimeInterval(ms) / 1000.0,
                 matchedWallClock: Date()
             )
@@ -208,9 +212,12 @@ final class SpotifyRemote: NSObject, ObservableObject {
 #if canImport(SpotifyiOS)
     private func ensureTimer() {
         guard positionTimer == nil else { return }
-        positionTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+        // Slightly faster poll — Connect (play on Mac) often skips playerStateDidChange.
+        let timer = Timer(timeInterval: 0.35, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refreshPlayerState() }
         }
+        RunLoop.main.add(timer, forMode: .common)
+        positionTimer = timer
     }
 
     private var hasAccessToken: Bool { storedAccessToken != nil }
@@ -334,7 +341,11 @@ final class SpotifyRemote: NSObject, ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 if let error {
-                    self.status = error.localizedDescription
+                    // Transient Connect blips — don't clobber UI; reconnect quietly.
+                    print("[LyricNow] getPlayerState: \(error.localizedDescription)")
+                    if self.isTransportDown(error) || error.localizedDescription.lowercased().contains("end of stream") {
+                        self.scheduleReconnectAfterDrop()
+                    }
                     return
                 }
                 guard let state = result as? SPTAppRemotePlayerState else { return }
@@ -345,6 +356,7 @@ final class SpotifyRemote: NSObject, ObservableObject {
 
     private func apply(state: SPTAppRemotePlayerState) {
         connected = true
+        disconnectReconnects = 0
         isPaused = state.isPaused
         let track = state.track
         let title = track.name
@@ -353,20 +365,49 @@ final class SpotifyRemote: NSObject, ObservableObject {
         let positionSec = TimeInterval(state.playbackPosition) / 1000.0
         let uri = track.uri
 
+        let previous = match
+        let uriChanged = !uri.isEmpty && uri != lastURI
+        // Connect sometimes keeps a stale name for a beat but resets position on skip.
+        let positionReset = (previous?.matchedAt ?? 0) > 20 && positionSec < 4
+        let nameChanged = previous.map { $0.title != title || $0.artist != artist } ?? true
+
+        if uriChanged || (positionReset && nameChanged) {
+            print("[LyricNow] track change uri=\(uri) title=\(title)")
+            lastURI = uri
+            fetchArtwork(for: track)
+        } else if uriChanged == false, uri.isEmpty, nameChanged {
+            // URI missing on some Connect payloads — still treat name change as a new track.
+            print("[LyricNow] track change (name) title=\(title)")
+            fetchArtwork(for: track)
+        }
+
         status = "\(artist) — \(title)"
 
         match = TrackMatch(
             title: title,
             artist: artist,
             album: album.isEmpty ? nil : album,
+            uri: uri,
             matchedAt: positionSec,
             matchedWallClock: Date()
         )
+    }
 
-        if uri != lastURI {
-            lastURI = uri
-            fetchArtwork(for: track)
+    private func scheduleReconnectAfterDrop() {
+        guard !isAuthorizing, hasAccessToken else { return }
+        guard disconnectReconnects < 5 else {
+            status = "Тапни, чтобы подключить"
+            return
         }
+        disconnectReconnects += 1
+        connected = false
+        connectRetry = 0
+        transportFailCount = 0
+        status = "Переподключаю…"
+        print("[LyricNow] reconnect after drop #\(disconnectReconnects)")
+        scheduleConnect(after: 0.4)
+        scheduleConnect(after: 1.2)
+        scheduleConnect(after: 2.4)
     }
 
     private func fetchArtwork(for track: SPTAppRemoteTrack) {
@@ -403,11 +444,23 @@ extension SpotifyRemote: SPTAppRemoteDelegate {
             self.connectRetry = 0
             self.transportFailCount = 0
             self.connected = true
+            self.disconnectReconnects = 0
             self.status = "Spotify подключён"
             print("[LyricNow] CONNECTED")
             appRemote.playerAPI?.delegate = self
-            appRemote.playerAPI?.subscribe(toPlayerState: { _, _ in })
+            // Re-subscribe every connect — Connect track skips can kill the previous subscription.
+            appRemote.playerAPI?.subscribe(toPlayerState: { result, error in
+                if let error {
+                    print("[LyricNow] subscribe error: \(error.localizedDescription)")
+                } else {
+                    print("[LyricNow] playerState subscribed \(String(describing: result))")
+                }
+            })
             self.refreshPlayerState()
+            // Extra poll shortly after connect — first Connect state is often one track behind.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                self?.refreshPlayerState()
+            }
         }
     }
 
@@ -449,9 +502,11 @@ extension SpotifyRemote: SPTAppRemoteDelegate {
     nonisolated func appRemote(_ appRemote: SPTAppRemote, didDisconnectWithError error: Error?) {
         Task { @MainActor in
             self.connected = false
-            if !self.isAuthorizing {
-                self.status = "Отключён — жми кнопку"
-            }
+            let message = error?.localizedDescription ?? "disconnected"
+            print("[LyricNow] disconnected: \(message)")
+            if self.isAuthorizing { return }
+            // Playing on Mac via Connect often ends the stream on track change — reconnect immediately.
+            self.scheduleReconnectAfterDrop()
         }
     }
 }

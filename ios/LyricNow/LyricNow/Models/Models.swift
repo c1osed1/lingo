@@ -11,9 +11,16 @@ struct TrackMatch: Equatable {
     let title: String
     let artist: String
     let album: String?
+    /// Spotify track URI — stable across Connect devices; better than title|artist for track changes.
+    let uri: String
     /// Position in the song (seconds) at matchedWallClock.
     let matchedAt: TimeInterval
     let matchedWallClock: Date
+
+    var identityKey: String {
+        if !uri.isEmpty { return uri }
+        return "\(artist)|\(title)"
+    }
 }
 
 enum AppPhase: Equatable {
