@@ -41,7 +41,7 @@ cd macos/Lingo
 ./scripts/package-dmg.sh
 ```
 
-Результат: `release/Lingo-Mac-1.1.dmg`
+Результат: `release/Lingo-Mac-1.1.1.dmg`
 
 ## Заметки
 
@@ -50,3 +50,4 @@ cd macos/Lingo
 - Client ID Spotify не нужен (AppleScript к десктоп-приложению).  
 - В простое нет polling Spotify, пока нет превью / lock overlay.  
 - Стекло: **Frosted** (по умолчанию) или **Liquid**; опционально **Автозапуск**.
+- **macOS 27+ меню:** выпадашка — окно под иконкой (как Cursor), не системный `NSMenu`. Если иконки нет — включи Lingo в **Настройки → Строка меню**.

@@ -41,7 +41,7 @@ cd macos/Lingo
 ./scripts/package-dmg.sh
 ```
 
-Output: `release/Lingo-Mac-1.1.dmg`
+Output: `release/Lingo-Mac-1.1.1.dmg`
 
 ## Notes
 
@@ -50,4 +50,4 @@ Output: `release/Lingo-Mac-1.1.dmg`
 - No Spotify Client ID (AppleScript to the desktop app).  
 - Idle: no Spotify polling unless preview or lock overlay is active.  
 - Glass: **Frosted** (default) or **Liquid**; optional **Launch at login**.
-- **macOS 27+ menu bar:** icons are hosted by MenuBarAgent; Lingo uses `NSStatusItem.menu` (same as most native apps). If the icon is missing, check **System Settings → Menu Bar** and allow Lingo. Tray apps that call `popUpStatusItemMenu` / manual `popUp` often fail to open while Cursor-style native menus still work.
+- **macOS 27+ menu bar:** Lingo uses a **window-style extra** (panel under the icon, like Cursor), not `NSMenu`. MenuBarAgent often highlights `NSStatusItem.menu` without presenting it. If the icon is missing, allow Lingo in **System Settings → Menu Bar**.
