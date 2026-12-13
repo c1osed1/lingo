@@ -161,8 +161,9 @@ struct SetupView: View {
                 pulse = true
             }
         }
-        .onReceive(Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()) { _ in
-            model.refreshAndProbe()
+        .onReceive(Timer.publish(every: 4.0, on: .main, in: .common).autoconnect()) { _ in
+            model.refresh()
+            Permissions.refreshAutomationStatus()
         }
         .onReceive(NotificationCenter.default.publisher(for: .lingoAutomationStatusChanged)) { _ in
             model.refresh()

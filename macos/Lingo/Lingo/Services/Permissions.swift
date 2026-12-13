@@ -23,24 +23,39 @@ enum Permissions {
         case unknown
     }
 
-    /// Snapshot only — `AEDeterminePermissionToAutomateTarget` waits on a semaphore and
-    /// deadlocks launch if called on the main thread.
+    /// Snapshot only — never waits. Probing `AEDeterminePermissionToAutomateTarget` on the
+    /// same queue as this read froze the UI (~1s after launch).
     static func automationStatus(for bundleID: String) -> AutomationStatus {
-        cacheQueue.sync { cache[bundleID] ?? .unknown }
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        return cache[bundleID] ?? .unknown
     }
 
     static func refreshAutomationStatus(for bundleID: String = "com.spotify.client") {
-        cacheQueue.async {
+        cacheLock.lock()
+        if probing.contains(bundleID) {
+            cacheLock.unlock()
+            return
+        }
+        probing.insert(bundleID)
+        cacheLock.unlock()
+
+        probeQueue.async {
             let value = probeAutomationStatus(for: bundleID)
-            cacheQueue.sync { cache[bundleID] = value }
+            cacheLock.lock()
+            cache[bundleID] = value
+            probing.remove(bundleID)
+            cacheLock.unlock()
             DispatchQueue.main.async {
                 NotificationCenter.default.post(name: .lingoAutomationStatusChanged, object: nil)
             }
         }
     }
 
-    private static let cacheQueue = DispatchQueue(label: "app.lingo.permissions.automation")
+    private static let probeQueue = DispatchQueue(label: "app.lingo.permissions.automation")
+    private static let cacheLock = NSLock()
     private static var cache: [String: AutomationStatus] = [:]
+    private static var probing: Set<String> = []
 
     private static func probeAutomationStatus(for bundleID: String) -> AutomationStatus {
         let target = NSAppleEventDescriptor(bundleIdentifier: bundleID)
