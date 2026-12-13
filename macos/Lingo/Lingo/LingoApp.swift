@@ -4,6 +4,8 @@ import SwiftUI
 @main
 @MainActor
 final class LingoApp: NSObject, NSApplicationDelegate {
+    /// `NSApplication.delegate` is weak — keep the instance for the whole process.
+    private static var shared: LingoApp?
     private var extra: StatusExtraController?
     private let extraModel = StatusExtraModel()
     private let controller = LyricsController()
@@ -11,14 +13,24 @@ final class LingoApp: NSObject, NSApplicationDelegate {
     static func main() {
         let app = NSApplication.shared
         let delegate = LingoApp()
+        shared = delegate
         app.delegate = delegate
-        app.setActivationPolicy(.accessory)
+        app.setActivationPolicy(.regular)
         app.run()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        controller.start()
+        let boot = "didFinishLaunching args=\(ProcessInfo.processInfo.arguments)\n"
+        try? boot.write(toFile: "/tmp/lingo-boot.log", atomically: true, encoding: .utf8)
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+        SetupWindowController.shared.show()
+        if !controller.previewVisible {
+            controller.togglePreview()
+        }
+        try? "preview shown\n".write(toFile: "/tmp/lingo-boot.log", atomically: true, encoding: .utf8)
         setupStatusExtra()
+        controller.start()
 
         NotificationCenter.default.addObserver(
             forName: .lingoStartPreviewFromSetup,
@@ -41,17 +53,12 @@ final class LingoApp: NSObject, NSApplicationDelegate {
             object: nil
         )
 
-        // Accessory app has no Dock icon — always show setup so launch is visible.
-        DispatchQueue.main.async {
-            SetupWindowController.shared.show()
-        }
-
-        if ProcessInfo.processInfo.arguments.contains("--preview")
-            || ProcessInfo.processInfo.environment["LINGO_PREVIEW"] == "1" {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
-                self?.controller.togglePreview()
-            }
-        }
+        let dump = NSApp.windows.map { w in
+            "title=\(w.title) vis=\(w.isVisible) alpha=\(w.alphaValue) frame=\(NSStringFromRect(w.frame)) level=\(w.level.rawValue)"
+        }.joined(separator: "\n")
+        let screens = NSScreen.screens.map { NSStringFromRect($0.frame) }.joined(separator: ",")
+        let text = "windows=\(NSApp.windows.count) screens=\(screens)\n\(dump)\npreview=\(controller.previewVisible)\n"
+        try? text.write(toFile: "/tmp/lingo-boot.log", atomically: true, encoding: .utf8)
     }
 
     @objc private func showPreviewFromNotification(_ notification: Notification) {

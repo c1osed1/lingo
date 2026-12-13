@@ -147,15 +147,8 @@ final class SpotifyController: ObservableObject {
             return
         }
 
-        let permission = Permissions.automationStatus(for: "com.spotify.client")
-        if permission == .denied {
-            if track != nil { track = nil }
-            needsAutomation = true
-            lastError = "Нет права Automation → Spotify"
-            status = "Разреши Automation → Spotify"
-            return
-        }
-
+        // Do not call AEDeterminePermissionToAutomateTarget on the main thread —
+        // it waits on a semaphore and freezes launch (no windows, no preview).
         pollInFlight = true
         let sep = self.sep
         // IMPORTANT: avoid short AppleScript locals like `st` / `playing`.

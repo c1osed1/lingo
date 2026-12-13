@@ -10,9 +10,11 @@ final class SetupWindowController: NSObject {
 
     func show() {
         model.refresh()
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
         if let window {
             window.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
+            window.orderFrontRegardless()
             return
         }
 
@@ -28,8 +30,10 @@ final class SetupWindowController: NSObject {
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
         window.contentViewController = hosting
+        window.setContentSize(NSSize(width: 420, height: 500))
         window.center()
         window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
         NSApp.activate(ignoringOtherApps: true)
         self.window = window
     }
@@ -51,6 +55,11 @@ final class SetupViewModel: ObservableObject {
         spotifyRunning = NSWorkspace.shared.runningApplications.contains {
             $0.bundleIdentifier == "com.spotify.client"
         }
+    }
+
+    func refreshAndProbe() {
+        refresh()
+        Permissions.refreshAutomationStatus()
     }
 
     func askSpotify() {
@@ -147,12 +156,15 @@ struct SetupView: View {
         .padding(24)
         .frame(width: 420, height: 500)
         .onAppear {
-            model.refresh()
+            model.refreshAndProbe()
             withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
                 pulse = true
             }
         }
         .onReceive(Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()) { _ in
+            model.refreshAndProbe()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .lingoAutomationStatusChanged)) { _ in
             model.refresh()
         }
     }
@@ -195,4 +207,5 @@ struct SetupView: View {
 
 extension Notification.Name {
     static let lingoStartPreviewFromSetup = Notification.Name("lingo.startPreviewFromSetup")
+    static let lingoAutomationStatusChanged = Notification.Name("lingo.automationStatusChanged")
 }

@@ -23,7 +23,26 @@ enum Permissions {
         case unknown
     }
 
+    /// Snapshot only — `AEDeterminePermissionToAutomateTarget` waits on a semaphore and
+    /// deadlocks launch if called on the main thread.
     static func automationStatus(for bundleID: String) -> AutomationStatus {
+        cacheQueue.sync { cache[bundleID] ?? .unknown }
+    }
+
+    static func refreshAutomationStatus(for bundleID: String = "com.spotify.client") {
+        cacheQueue.async {
+            let value = probeAutomationStatus(for: bundleID)
+            cacheQueue.sync { cache[bundleID] = value }
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .lingoAutomationStatusChanged, object: nil)
+            }
+        }
+    }
+
+    private static let cacheQueue = DispatchQueue(label: "app.lingo.permissions.automation")
+    private static var cache: [String: AutomationStatus] = [:]
+
+    private static func probeAutomationStatus(for bundleID: String) -> AutomationStatus {
         let target = NSAppleEventDescriptor(bundleIdentifier: bundleID)
         let status = AEDeterminePermissionToAutomateTarget(
             target.aeDesc,

@@ -103,8 +103,13 @@ final class LockScreenWindowManager {
         collapseLockInPlace()
         hideLockWindowOnly()
         parkPreviewForDesktopExpand = false
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
         let screen = NSScreen.main ?? NSScreen.screens.first
-        guard let screen else { return }
+        guard let screen else {
+            try? "showPreview: no NSScreen\n".write(toFile: "/tmp/lingo-boot.log", atomically: true, encoding: .utf8)
+            return
+        }
 
         let frame = previewCardWindowFrame(on: screen)
         let window = ensurePreviewWindow(frame: frame)
