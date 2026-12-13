@@ -15,7 +15,7 @@ English: [`README.md`](README.md)
 
 ## Запуск
 
-Лучше ставить **подписанную** копию в `/Applications` (чтобы Automation не слетала):
+Лучше ставить **подписанную** копию в `/Applications` (чтобы Automation не слетала). Остальные «Lingo» в Spotlight — сборки Xcode, их не запускай.
 
 ```bash
 cd macos/Lingo && ./scripts/package-dmg.sh

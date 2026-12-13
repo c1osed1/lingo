@@ -15,7 +15,7 @@ Lock-screen Spotify lyrics (SkyLight overlay) + EN↔RU / Chinese translation.
 
 ## Run
 
-Prefer the **signed** copy in `/Applications` (so Automation rights stick):
+Prefer the **signed** copy in `/Applications` (so Automation rights stick). Ignore other “Lingo” hits in Spotlight — those are Xcode build leftovers.
 
 ```bash
 cd macos/Lingo && ./scripts/package-dmg.sh

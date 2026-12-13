@@ -11,7 +11,12 @@ DMG="$DMG_DIR/Lingo-Mac-1.1.1.dmg"
 IDENTITY="Apple Development: zxckidakoev@icloud.com (9KW4KL9556)"
 TEAM="4X82F68BG9"
 
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+
 cd "$ROOT"
+mkdir -p "$BUILD"
+# Keep Xcode products out of Spotlight / Raycast — only /Applications/Lingo.app should show.
+touch "$BUILD/.metadata_never_index"
 xcodegen generate
 xcodebuild \
   -project Lingo.xcodeproj \
@@ -39,6 +44,8 @@ cp -R "$APP" /Applications/Lingo.app
 codesign --verify --verbose=2 /Applications/Lingo.app
 echo "Installed: /Applications/Lingo.app"
 codesign -dv --verbose=2 /Applications/Lingo.app 2>&1 | rg "Authority|TeamIdentifier|Identifier|flags" || true
+"$LSREGISTER" -u "$APP" >/dev/null 2>&1 || true
+"$LSREGISTER" -f /Applications/Lingo.app >/dev/null 2>&1 || true
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE" "$DMG_DIR"
@@ -53,5 +60,9 @@ hdiutil create \
   -format UDZO \
   "$DMG"
 
+rm -rf "$STAGE"
+"$LSREGISTER" -u "$APP" >/dev/null 2>&1 || true
+
 echo "DMG ready: $DMG"
+echo "Launch only: /Applications/Lingo.app"
 ls -lh "$DMG"
