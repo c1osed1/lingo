@@ -5,6 +5,7 @@ import SwiftUI
 @MainActor
 final class LingoApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
+    private var statusMenu: NSMenu?
     private let controller = LyricsController()
 
     static func main() {
@@ -69,6 +70,10 @@ final class LingoApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             button.image = NSImage(systemSymbolName: "text.alignleft", accessibilityDescription: "Lingo")
             button.image?.isTemplate = true
             button.toolTip = "Lingo"
+            // Manual popUp: on recent macOS, `item.menu` alone can highlight without opening (accessory apps).
+            button.target = self
+            button.action = #selector(showStatusMenu(_:))
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
 
         let menu = NSMenu()
@@ -146,21 +151,27 @@ final class LingoApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(quit)
 
         menu.delegate = self
-        item.menu = menu
+        statusMenu = menu
         statusItem = item
         refreshMenuTitles()
     }
 
-    func menuWillOpen(_ menu: NSMenu) {
-        // Cheap one-shot when the user opens the menu — no 1 Hz idle timer.
+    @objc private func showStatusMenu(_ sender: NSStatusBarButton) {
+        guard let menu = statusMenu else { return }
         if !controller.isOverlayActive {
             controller.spotify.pollOnce()
         }
         refreshMenuTitles()
+        let anchor = NSPoint(x: sender.bounds.midX, y: sender.bounds.minY - 2)
+        menu.popUp(positioning: nil, at: anchor, in: sender)
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        refreshMenuTitles()
     }
 
     private func refreshMenuTitles() {
-        guard let menu = statusItem?.menu else { return }
+        guard let menu = statusMenu else { return }
         if let titleItem = menu.items.first {
             if let err = controller.spotify.lastError, !err.isEmpty {
                 titleItem.title = "⚠️ " + String(err.prefix(40))
