@@ -22,7 +22,7 @@ final class StatusExtraController: NSObject {
 
     func install() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.autosaveName = "LingoMain"
+        // No autosaveName — Control Center can restore VisibleCC=false and hide the extra.
         item.isVisible = true
         if let button = item.button {
             button.image = NSImage(systemSymbolName: "text.alignleft", accessibilityDescription: "Lingo")

@@ -19,7 +19,7 @@ final class SetupWindowController: NSObject {
         let root = SetupView(model: model)
         let hosting = NSHostingController(rootView: root)
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 420, height: 460),
+            contentRect: NSRect(x: 0, y: 0, width: 420, height: 500),
             styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -77,6 +77,10 @@ struct SetupView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Lingo")
                     .font(.system(size: 28, weight: .bold))
+                Text("Приложение в строке меню (иконка слева от часов). Окна в Dock нет — это нормально.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("Сначала выдай права — потом превью. Иначе оверлей/Spotify могут молчать.")
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
@@ -141,7 +145,7 @@ struct SetupView: View {
             .padding(.top, 14)
         }
         .padding(24)
-        .frame(width: 420, height: 460)
+        .frame(width: 420, height: 500)
         .onAppear {
             model.refresh()
             withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {

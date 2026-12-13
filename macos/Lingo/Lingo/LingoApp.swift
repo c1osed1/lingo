@@ -41,11 +41,9 @@ final class LingoApp: NSObject, NSApplicationDelegate {
             object: nil
         )
 
-        // First launch: force setup before people hit preview blind.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-            if !Permissions.isReadyForPreview {
-                SetupWindowController.shared.show()
-            }
+        // Accessory app has no Dock icon — always show setup so launch is visible.
+        DispatchQueue.main.async {
+            SetupWindowController.shared.show()
         }
 
         if ProcessInfo.processInfo.arguments.contains("--preview")
