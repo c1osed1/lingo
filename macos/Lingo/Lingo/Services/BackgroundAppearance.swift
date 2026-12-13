@@ -46,14 +46,15 @@ enum BackgroundAppearance {
             return cached.value
         }
 
+        // Prefer dark (white text): frosted glass over a dark desk/lock reads black-on-black
+        // if we wrongly pick `.light` from a bright average or system aqua.
         let value: WidgetAppearance
         if let wall = wallpaperLuminance(url: wallURL) {
-            value = wall > 0.58 ? .light : .dark
+            value = wall > 0.64 ? .light : .dark
         } else if let artwork, let lum = averageLuminance(of: artwork) {
-            value = lum > 0.55 ? .light : .dark
+            value = lum > 0.62 ? .light : .dark
         } else {
-            let aqua = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua])
-            value = aqua == .aqua ? .light : .dark
+            value = .dark
         }
         cached = (value, wallURL, now)
         return value

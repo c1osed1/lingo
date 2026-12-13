@@ -154,6 +154,10 @@ actor TranslateService {
         switch direction {
         case .enToRu: return ("en", "ru", "en|ru")
         case .ruToEn: return ("ru", "en", "ru|en")
+        case .enToZh: return ("en", "zh", "en|zh-CN")
+        case .ruToZh: return ("ru", "zh", "ru|zh-CN")
+        case .zhToRu: return ("zh", "ru", "zh-CN|ru")
+        case .zhToEn: return ("zh", "en", "zh-CN|en")
         case .none: return ("en", "en", "en|en")
         }
     }

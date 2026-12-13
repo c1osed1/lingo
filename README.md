@@ -5,7 +5,7 @@
 <h1 align="center">Lingo</h1>
 
 <p align="center">
-  <strong>Spotify lyrics on iPhone & Mac — with quiet EN↔RU translation.</strong><br/>
+  <strong>Spotify lyrics on iPhone & Mac — with quiet EN↔RU / Chinese translation.</strong><br/>
   Karaoke lines, soft meaning, cover behind them.
 </p>
 
@@ -14,6 +14,7 @@
   <a href="LICENSE">MIT</a> ·
   <a href="ios/LyricNow/INSTALL.md">iPhone install</a> ·
   <a href="macos/Lingo/README.md">Mac</a> ·
+  <a href="macos/Lingo/README.ru.md">Mac RU</a> ·
   <a href="https://github.com/c1osed1/lingo/releases">Releases</a>
 </p>
 
@@ -28,12 +29,12 @@
 Spotify’s built-in lyrics aren’t always there — and they don’t translate.  
 iOS also won’t let third-party apps read Control Center / Now Playing for Spotify.
 
-**Lingo** talks to Spotify (App Remote on iPhone, AppleScript on Mac), pulls synced lines from [lrclib.net](https://lrclib.net), and shows a soft EN↔RU translation under each line.
+**Lingo** talks to Spotify (App Remote on iPhone, AppleScript on Mac), pulls synced lines from [lrclib.net](https://lrclib.net), and shows a soft translation under each line (EN↔RU by default, or into Chinese / from Chinese).
 
 | You get | You don’t get |
 | --- | --- |
 | Karaoke-timed lyrics | Playlists / search UI |
-| Auto EN↔RU translation (+ fallbacks) | Ads / accounts / clutter |
+| Auto EN↔RU / Chinese translation (+ fallbacks) | Ads / accounts / clutter |
 | Tap a line to seek | Dev banners & debug chrome |
 | Mac lock-screen lyrics card | Web junk |
 
@@ -80,11 +81,12 @@ cd macos/Lingo
 open /Applications/Lingo.app
 ```
 
-1. Menu → **Настроить права…** → Automation → Spotify  
-2. **Превью на экране** to try the card  
-3. **На экране блокировки** is **on** by default  
+1. Menu → **Setup permissions…** → Automation → Spotify  
+2. **On-screen preview** to try the card  
+3. **Show on lock screen** is **on** by default  
+4. Menu → **Translation**: EN↔RU or → Chinese; for Chinese lyrics pick → Russian / → English  
 
-Close preview: `Esc` / **Закрыть** / `⌘⇧L`. Lock card stays while the screen is locked.
+Close preview: `Esc` / **Hide preview** / `⌘⇧L`. Lock card stays while the screen is locked.
 
 Details: [`macos/Lingo/README.md`](macos/Lingo/README.md)
 
@@ -138,10 +140,10 @@ lingo/
 
 ## Features
 
-- Synced lyrics from lrclib + soft EN↔RU  
+- Synced lyrics from lrclib + soft EN↔RU or Chinese  
 - Translation: **Yandex / Google batch** (fast) → MyMemory / Lingva fallback + on-device cache  
-- iOS: fullscreen karaoke, tap line to seek  
-- Mac: Frosted / Liquid glass, expand/collapse, display wake while playing  
+- iOS: fullscreen karaoke, tap line to seek, globe button for translation mode  
+- Mac: Frosted / Liquid glass, expand/collapse, display wake while playing, menu translation switcher  
 
 ## Stack
 

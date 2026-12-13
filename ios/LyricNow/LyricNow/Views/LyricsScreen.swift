@@ -4,11 +4,31 @@ import SwiftUI
 struct LyricsScreen: View {
     @StateObject private var model = LyricsViewModel()
     @ObservedObject private var spotify = SpotifyRemote.shared
+    @State private var showTranslationSettings = false
 
     var body: some View {
         ZStack {
             artworkBackground
             content
+
+            VStack {
+                HStack {
+                    Spacer()
+                    Button {
+                        showTranslationSettings = true
+                    } label: {
+                        Image(systemName: "globe")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.55))
+                            .padding(12)
+                            .background(Color.black.opacity(0.28))
+                            .clipShape(Circle())
+                    }
+                    .padding(.trailing, 16)
+                    .padding(.top, 10)
+                }
+                Spacer()
+            }
         }
         .contentShape(Rectangle())
         .onTapGesture {
@@ -17,11 +37,16 @@ struct LyricsScreen: View {
             }
         }
         .onLongPressGesture(minimumDuration: 1.2) {
-            // Re-enter Client ID (minimal escape hatch, no settings UI).
+            // Re-enter Client ID (minimal escape hatch).
             Config.clearClientID()
             SpotifyRemote.shared.reloadConfiguration()
             model.stop()
             NotificationCenter.default.post(name: .lingoNeedSetup, object: nil)
+        }
+        .sheet(isPresented: $showTranslationSettings) {
+            TranslationSettingsSheet()
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
         }
         .onAppear { model.start() }
         .onDisappear { model.stop() }

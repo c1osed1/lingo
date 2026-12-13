@@ -1,8 +1,10 @@
 # Lingo for Mac
 
-Lock-screen Spotify lyrics (SkyLight overlay) + EN↔RU translation.
+Lock-screen Spotify lyrics (SkyLight overlay) + EN↔RU / Chinese translation.
 
 **Release:** [v1.1 — Lingo-Mac-1.1.dmg](https://github.com/c1osed1/lingo/releases/tag/v1.1)
+
+Русская версия: [`README.ru.md`](README.ru.md)
 
 <p align="center">
   <img src="../../docs/lingo/mac-lock-frosted.jpg" width="640" alt="Frosted lock card" />
@@ -20,11 +22,12 @@ cd macos/Lingo && ./scripts/package-dmg.sh
 open /Applications/Lingo.app
 ```
 
-1. Menu → **Настроить права…** → Automation → Spotify  
-2. Play Spotify → **Превью на экране**  
-3. **На экране блокировки** is **on** by default  
+1. Menu → **Setup permissions…** → Automation → Spotify  
+2. Play Spotify → **On-screen preview**  
+3. **Show on lock screen** is **on** by default  
+4. **Translation**: EN↔RU (default) or → Chinese; for Chinese lyrics pick → Russian / → English  
 
-**Close preview:** `Esc`, **Закрыть**, or `⌘⇧L`.  
+**Close preview:** `Esc`, **Hide preview**, or `⌘⇧L`.  
 The lock card stays while the screen is locked.
 
 While Spotify is **playing** on the lock screen, Lingo holds a display-wake assertion so the panel doesn’t go dark. Pause or unlock to release it.
@@ -46,4 +49,5 @@ Output: `release/Lingo-Mac-1.1.dmg`
 - Spotify Desktop must be running.  
 - No Spotify Client ID (AppleScript to the desktop app).  
 - Idle: no Spotify polling unless preview or lock overlay is active.  
-- Glass: **Frosted** (default) or **Liquid**; optional **Автозапуск**.
+- Glass: **Frosted** (default) or **Liquid**; optional **Launch at login**.
+- **macOS 27+ menu bar:** icons are hosted by MenuBarAgent; Lingo uses `NSStatusItem.menu` (same as most native apps). If the icon is missing, check **System Settings → Menu Bar** and allow Lingo. Tray apps that call `popUpStatusItemMenu` / manual `popUp` often fail to open while Cursor-style native menus still work.

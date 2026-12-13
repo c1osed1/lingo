@@ -35,5 +35,9 @@ enum AppPhase: Equatable {
 enum TranslateDirection: Equatable {
     case enToRu
     case ruToEn
+    case enToZh
+    case ruToZh
+    case zhToRu
+    case zhToEn
     case none
 }

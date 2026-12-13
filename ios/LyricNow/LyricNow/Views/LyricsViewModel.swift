@@ -17,6 +17,7 @@ final class LyricsViewModel: ObservableObject {
     private var tick: Timer?
     private var lastTrackKey = ""
     private var fetchTask: Task<Void, Never>?
+    private var settingsBag: AnyCancellable?
 
     func start() {
         nowPlaying.start()
@@ -24,11 +25,19 @@ final class LyricsViewModel: ObservableObject {
         tick = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.onTick() }
         }
+        settingsBag = TranslationSettings.shared.objectWillChange
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                // Wait a tick so @Published values settle.
+                DispatchQueue.main.async { self?.retranslateCurrentLines() }
+            }
     }
 
     func stop() {
         tick?.invalidate()
         tick = nil
+        settingsBag?.cancel()
+        settingsBag = nil
         nowPlaying.stop()
         fetchTask?.cancel()
     }
@@ -98,35 +107,48 @@ final class LyricsViewModel: ObservableObject {
                     return
                 }
 
-                var next = payload.lines
-                let joined = next.map(\.text).joined(separator: "\n")
-                let dir = LangDetect.direction(for: joined)
-                direction = dir
+                let next = payload.lines
 
                 // Show lyrics immediately — never block on "Перевод".
                 lines = next
                 canSeek = payload.synced
                 phase = .ready
 
-                if dir != .none, !LangDetect.alreadyInTarget(joined, direction: dir) {
-                    _ = await translateService.translate(
-                        lines: next.map(\.text),
-                        direction: dir
-                    ) { [weak self] index, translated in
-                        guard let self else { return }
-                        await MainActor.run {
-                            guard self.lines.indices.contains(index) else { return }
-                            let useful = LangDetect.usefulTranslation(
-                                original: self.lines[index].text,
-                                translated: translated
-                            )
-                            self.lines[index].translation = useful
-                        }
-                    }
-                }
+                await applyTranslations(to: next)
             } catch {
                 if Task.isCancelled { return }
                 phase = .error(error.localizedDescription)
+            }
+        }
+    }
+
+    private func retranslateCurrentLines() {
+        guard !lines.isEmpty else { return }
+        let snapshot = lines.map { LyricLine(time: $0.time, text: $0.text, translation: nil) }
+        lines = snapshot
+        fetchTask?.cancel()
+        fetchTask = Task {
+            await applyTranslations(to: snapshot)
+        }
+    }
+
+    private func applyTranslations(to sourceLines: [LyricLine]) async {
+        let joined = sourceLines.map(\.text).joined(separator: "\n")
+        let dir = LangDetect.direction(for: joined)
+        direction = dir
+        guard dir != .none, !LangDetect.alreadyInTarget(joined, direction: dir) else { return }
+        _ = await translateService.translate(
+            lines: sourceLines.map(\.text),
+            direction: dir
+        ) { [weak self] index, translated in
+            guard let self else { return }
+            await MainActor.run {
+                guard self.lines.indices.contains(index) else { return }
+                let useful = LangDetect.usefulTranslation(
+                    original: self.lines[index].text,
+                    translated: translated
+                )
+                self.lines[index].translation = useful
             }
         }
     }

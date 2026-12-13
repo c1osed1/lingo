@@ -4,25 +4,63 @@ import Foundation
 
 /// Spotify `i.scdn.co` often fails TLS — chain: direct URL → oEmbed CDN → Deezer → iTunes.
 enum ArtworkLoader {
+    struct CachedArt {
+        let image: NSImage
+        let blurred: NSImage?
+    }
+
+    private static let cacheLock = NSLock()
+    private static var memory: [String: CachedArt] = [:]
+    private static let maxCacheEntries = 24
+
+    static func cacheKey(artist: String, title: String, trackID: String?) -> String {
+        "\(artist)|\(title)|\(trackID ?? "")"
+    }
+
+    static func cached(for key: String) -> CachedArt? {
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        return memory[key]
+    }
+
+    static func store(_ image: NSImage, blurred: NSImage?, for key: String) {
+        cacheLock.lock()
+        memory[key] = CachedArt(image: image, blurred: blurred)
+        if memory.count > maxCacheEntries {
+            for drop in memory.keys.prefix(memory.count - maxCacheEntries) {
+                memory.removeValue(forKey: drop)
+            }
+        }
+        cacheLock.unlock()
+    }
+
     static func load(
         spotifyURL: URL?,
         spotifyTrackID: String?,
         title: String,
         artist: String
     ) async -> NSImage? {
+        let key = cacheKey(artist: artist, title: title, trackID: spotifyTrackID)
+        if let hit = cached(for: key)?.image {
+            return hit
+        }
         if let spotifyURL, let image = await download(spotifyURL, timeout: 3) {
+            store(image, blurred: nil, for: key)
             return image
         }
         if let id = spotifyTrackID, let url = await oEmbedThumbnail(trackID: id),
            let image = await download(url, timeout: 8) {
+            store(image, blurred: nil, for: key)
             return image
         }
         if let url = await deezerCover(title: title, artist: artist),
            let image = await download(url, timeout: 8) {
+            store(image, blurred: nil, for: key)
             return image
         }
         if let url = await itunesArtworkURL(title: title, artist: artist),
            let image = await download(url, timeout: 8) {
+            store(image, blurred: nil, for: key)
             return image
         }
         return nil

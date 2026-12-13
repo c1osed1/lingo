@@ -5,7 +5,7 @@
 <h1 align="center">Lingo</h1>
 
 <p align="center">
-  <strong>Текст Spotify на iPhone и Mac — с тихим переводом EN↔RU.</strong><br/>
+  <strong>Текст Spotify на iPhone и Mac — с тихим переводом EN↔RU / китайский.</strong><br/>
   Строка, смысл и обложка.
 </p>
 
@@ -13,7 +13,8 @@
   <a href="README.md">English</a> ·
   <a href="LICENSE">MIT</a> ·
   <a href="ios/LyricNow/INSTALL.md">Установка iPhone</a> ·
-  <a href="macos/Lingo/README.md">Mac</a> ·
+  <a href="macos/Lingo/README.ru.md">Mac</a> ·
+  <a href="macos/Lingo/README.md">Mac EN</a> ·
   <a href="https://github.com/c1osed1/lingo/releases">Releases</a>
 </p>
 
@@ -28,12 +29,12 @@
 Встроенный текст в Spotify бывает пустым — и без перевода.  
 iOS ещё и не даёт читать Control Center / Now Playing у Spotify.
 
-**Lingo** подключается к Spotify (App Remote на iPhone, AppleScript на Mac), тянет synced-строки с [lrclib.net](https://lrclib.net) и показывает тихий EN↔RU.
+**Lingo** подключается к Spotify (App Remote на iPhone, AppleScript на Mac), тянет synced-строки с [lrclib.net](https://lrclib.net) и показывает тихий перевод под строкой (EN↔RU по умолчанию, или в китайский / с китайского).
 
 | Есть | Нет |
 | --- | --- |
 | Karaoke-тайминг | Плейлисты / поиск |
-| Автоперевод EN↔RU (+ фоллбеки) | Реклама / аккаунты / шум |
+| Автоперевод EN↔RU / китайский (+ фоллбеки) | Реклама / аккаунты / шум |
 | Тап по строке → seek | Дев-баннеры |
 | Карточка на lock screen Mac | Веб-морда |
 
@@ -83,10 +84,11 @@ open /Applications/Lingo.app
 1. **Настроить права…** → Automation → Spotify  
 2. **Превью на экране**  
 3. **На экране блокировки** включено **по умолчанию**  
+4. Меню → **Перевод**: EN↔RU или → 中文; для китайских треков — 中文 → Русский / English  
 
-Закрыть превью: `Esc` / **Закрыть** / `⌘⇧L`. Карточка на lock screen остаётся, пока экран заблокирован.
+Закрыть превью: `Esc` / **Скрыть превью** / `⌘⇧L`. Карточка на lock screen остаётся, пока экран заблокирован.
 
-Подробнее: [`macos/Lingo/README.md`](macos/Lingo/README.md)
+Подробнее: [`macos/Lingo/README.ru.md`](macos/Lingo/README.ru.md)
 
 ---
 
@@ -120,10 +122,10 @@ lingo/
 
 ## Возможности
 
-- Synced lyrics с lrclib + тихий EN↔RU  
+- Synced lyrics с lrclib + тихий EN↔RU или китайский  
 - Перевод: **Yandex / Google batch** (быстро) → MyMemory / Lingva + кэш  
-- iOS: fullscreen karaoke, seek по тапу  
-- Mac: Frosted / Liquid glass, expand, экран не гаснет пока играет  
+- iOS: fullscreen karaoke, seek по тапу, кнопка 🌐 для режима перевода  
+- Mac: Frosted / Liquid glass, expand, экран не гаснет пока играет, переключатель перевода в меню  
 
 ---
 

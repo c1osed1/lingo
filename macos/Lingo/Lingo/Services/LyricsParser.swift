@@ -29,12 +29,20 @@ enum LyricsParser {
                 millis = (Double(fraction.prefix(3)) ?? 0) / 1000
             }
 
-            let text = group(4).trimmingCharacters(in: .whitespaces)
+            let text = stripEnhancedMarks(group(4))
             guard !text.isEmpty else { continue }
             lines.append(LyricLine(time: minutes * 60 + seconds + millis, text: text))
         }
 
         return lines.sorted { $0.time < $1.time }
+    }
+
+    /// Word-synced / enhanced LRC leaves `<mm:ss.xx>` marks inside the line.
+    static func stripEnhancedMarks(_ raw: String) -> String {
+        raw
+            .replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     static func plainToLines(_ raw: String) -> [LyricLine] {

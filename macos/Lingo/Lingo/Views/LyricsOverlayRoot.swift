@@ -4,12 +4,15 @@ import SwiftUI
 struct LyricsOverlayRoot: View {
     @ObservedObject var controller: LyricsController
     let isPreview: Bool
+    /// Compact and fullscreen use separate windows — pin expanded so the card host never morphs in-place.
+    var forcedExpanded: Bool? = nil
 
     var body: some View {
         LyricsOverlayRootBody(
             controller: controller,
             spotify: controller.spotify,
-            isPreview: isPreview
+            isPreview: isPreview,
+            forcedExpanded: forcedExpanded
         )
     }
 }
@@ -20,6 +23,7 @@ private struct LyricsOverlayRootBody: View {
     /// (full-tree redraw over NSVisualEffectView = lock-screen background flicker).
     @ObservedObject var spotify: SpotifyController
     let isPreview: Bool
+    let forcedExpanded: Bool?
 
     var body: some View {
         let track = spotify.track
@@ -36,7 +40,7 @@ private struct LyricsOverlayRootBody: View {
             isPlaying: track?.isPlaying ?? false,
             needsAutomation: spotify.needsAutomation,
             isPreview: isPreview,
-            expanded: controller.overlayExpanded,
+            expanded: forcedExpanded ?? controller.overlayExpanded,
             onToggleExpanded: { controller.toggleOverlayExpanded() },
             onSeek: { controller.seek(to: $0) },
             onGrantAutomation: { spotify.requestAutomationAccess() },

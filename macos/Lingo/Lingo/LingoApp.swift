@@ -5,7 +5,6 @@ import SwiftUI
 @MainActor
 final class LingoApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
-    private var statusMenu: NSMenu?
     private let controller = LyricsController()
 
     static func main() {
@@ -70,10 +69,8 @@ final class LingoApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             button.image = NSImage(systemSymbolName: "text.alignleft", accessibilityDescription: "Lingo")
             button.image?.isTemplate = true
             button.toolTip = "Lingo"
-            // Manual popUp: on recent macOS, `item.menu` alone can highlight without opening (accessory apps).
-            button.target = self
-            button.action = #selector(showStatusMenu(_:))
-            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            // macOS 27+: MenuBarAgent hosts status items — attach `item.menu` and let AppKit open it.
+            // Custom button.action / menu.popUp / popUpStatusItemMenu often highlight without showing the menu.
         }
 
         let menu = NSMenu()
@@ -116,6 +113,43 @@ final class LingoApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
+        let translateHeader = NSMenuItem(title: "Перевод", action: nil, keyEquivalent: "")
+        menu.addItem(translateHeader)
+
+        let enRu = NSMenuItem(
+            title: TranslationMode.enRu.menuTitleRU,
+            action: #selector(selectModeEnRu),
+            keyEquivalent: ""
+        )
+        enRu.target = self
+        menu.addItem(enRu)
+
+        let toZh = NSMenuItem(
+            title: TranslationMode.chinese.menuTitleRU,
+            action: #selector(selectModeChinese),
+            keyEquivalent: ""
+        )
+        toZh.target = self
+        menu.addItem(toZh)
+
+        let zhRu = NSMenuItem(
+            title: ChineseTarget.russian.menuTitleRU,
+            action: #selector(selectChineseToRu),
+            keyEquivalent: ""
+        )
+        zhRu.target = self
+        menu.addItem(zhRu)
+
+        let zhEn = NSMenuItem(
+            title: ChineseTarget.english.menuTitleRU,
+            action: #selector(selectChineseToEn),
+            keyEquivalent: ""
+        )
+        zhEn.target = self
+        menu.addItem(zhEn)
+
+        menu.addItem(.separator())
+
         let glassHeader = NSMenuItem(title: "Материал панели", action: nil, keyEquivalent: "")
         menu.addItem(glassHeader)
 
@@ -151,27 +185,20 @@ final class LingoApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(quit)
 
         menu.delegate = self
-        statusMenu = menu
+        item.menu = menu
         statusItem = item
         refreshMenuTitles()
     }
 
-    @objc private func showStatusMenu(_ sender: NSStatusBarButton) {
-        guard let menu = statusMenu else { return }
+    func menuWillOpen(_ menu: NSMenu) {
         if !controller.isOverlayActive {
             controller.spotify.pollOnce()
         }
         refreshMenuTitles()
-        let anchor = NSPoint(x: sender.bounds.midX, y: sender.bounds.minY - 2)
-        menu.popUp(positioning: nil, at: anchor, in: sender)
-    }
-
-    func menuWillOpen(_ menu: NSMenu) {
-        refreshMenuTitles()
     }
 
     private func refreshMenuTitles() {
-        guard let menu = statusMenu else { return }
+        guard let menu = statusItem?.menu else { return }
         if let titleItem = menu.items.first {
             if let err = controller.spotify.lastError, !err.isEmpty {
                 titleItem.title = "⚠️ " + String(err.prefix(40))
@@ -185,6 +212,20 @@ final class LingoApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if let lock = menu.items.first(where: { $0.action == #selector(toggleLockScreen) }) {
             lock.state = controller.lockScreenEnabled ? .on : .off
+        }
+        let mode = TranslationSettings.mode
+        if let enRu = menu.items.first(where: { $0.action == #selector(selectModeEnRu) }) {
+            enRu.state = mode == .enRu ? .on : .off
+        }
+        if let toZh = menu.items.first(where: { $0.action == #selector(selectModeChinese) }) {
+            toZh.state = mode == .chinese ? .on : .off
+        }
+        let zhTarget = TranslationSettings.chineseTarget
+        if let zhRu = menu.items.first(where: { $0.action == #selector(selectChineseToRu) }) {
+            zhRu.state = zhTarget == .russian ? .on : .off
+        }
+        if let zhEn = menu.items.first(where: { $0.action == #selector(selectChineseToEn) }) {
+            zhEn.state = zhTarget == .english ? .on : .off
         }
         let style = PanelGlassStyle.current
         if let frosted = menu.items.first(where: { $0.action == #selector(selectFrostedGlass) }) {
@@ -223,6 +264,26 @@ final class LingoApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             controller.syncActivity()
         }
         controller.syncActivity()
+        refreshMenuTitles()
+    }
+
+    @objc private func selectModeEnRu() {
+        TranslationSettings.mode = .enRu
+        refreshMenuTitles()
+    }
+
+    @objc private func selectModeChinese() {
+        TranslationSettings.mode = .chinese
+        refreshMenuTitles()
+    }
+
+    @objc private func selectChineseToRu() {
+        TranslationSettings.chineseTarget = .russian
+        refreshMenuTitles()
+    }
+
+    @objc private func selectChineseToEn() {
+        TranslationSettings.chineseTarget = .english
         refreshMenuTitles()
     }
 

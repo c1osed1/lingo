@@ -50,7 +50,7 @@ struct LyricsOverlayView: View {
         GeometryReader { geo in
             let card = Self.panelSize
             ZStack {
-                // Single tree — no opacity transition keeping compact+fullscreen both live (was a lag bomb).
+                // Compact and fullscreen live in separate NSWindows — no in-window morph.
                 if expanded {
                     fullscreenPlayer
                 } else {
@@ -58,36 +58,37 @@ struct LyricsOverlayView: View {
                 }
             }
             .frame(
-                width: expanded ? geo.size.width : card.width,
-                height: expanded ? geo.size.height : card.height
+                width: expanded ? geo.size.width : (isPreview ? geo.size.width : card.width),
+                height: expanded ? geo.size.height : (isPreview ? geo.size.height : card.height)
             )
             .clipShape(
-                RoundedRectangle(cornerRadius: clipRadius, style: .continuous)
+                RoundedRectangle(cornerRadius: expanded ? 0 : clipRadius, style: .continuous)
             )
-            .shadow(color: expanded ? .clear : appearance.cardShadow, radius: expanded ? 0 : 22, y: expanded ? 0 : 10)
+            // Preview window already has NSWindow shadow; lock card needs SwiftUI shadow.
+            .shadow(
+                color: (expanded || isPreview) ? .clear : appearance.cardShadow,
+                radius: 22,
+                y: 10
+            )
             .offset(y: (!isPreview && !expanded) ? Self.lockCardOffsetY : 0)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }
-        .animation(expandAnim, value: expanded)
         .onAppear {
             clipRadius = expanded ? 0 : corner
-            cachedAppearance = BackgroundAppearance.auto(artwork: artwork)
+            cachedAppearance = resolveAppearance()
         }
         .onChange(of: appearanceKey) { _, _ in
-            cachedAppearance = BackgroundAppearance.auto(artwork: artwork)
+            cachedAppearance = resolveAppearance()
         }
         .onChange(of: expanded) { _, isExpanded in
-            if isExpanded {
-                clipRadius = corner
-                withAnimation(.easeIn(duration: 0.22).delay(0.16)) {
-                    clipRadius = 0
-                }
-            } else {
-                withAnimation(.easeOut(duration: 0.16)) {
-                    clipRadius = corner
-                }
-            }
+            clipRadius = isExpanded ? 0 : corner
         }
+    }
+
+    /// Lock screen glass sits on a dark shield — always white glyphs (never black-on-black).
+    private func resolveAppearance() -> WidgetAppearance {
+        if !isPreview { return .dark }
+        return BackgroundAppearance.auto(artwork: artwork)
     }
 
     // MARK: - Compact
@@ -96,7 +97,7 @@ struct LyricsOverlayView: View {
         let a = appearance
         return ZStack {
             RoundedRectangle(cornerRadius: clipRadius, style: .continuous)
-                .fill(a.scrim.opacity(PanelGlassStyle.current == .frosted ? 0.18 : 0.28))
+                .fill(a.scrim.opacity(PanelGlassStyle.current == .frosted ? 0.34 : 0.28))
                 .allowsHitTesting(false)
 
             Group {
